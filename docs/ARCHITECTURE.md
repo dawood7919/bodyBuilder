@@ -17,7 +17,7 @@ step with the code: when a decision changes, this file changes in the same commi
 │   services    (WorkoutService, NutritionService, CoachService, BackupService…)  │
 │      │                                                                          │
 │      ▼                                                                          │
-│ data          repositories (Room + DataStore), remote clients (Retrofit/OkHttp) │
+│ data          repositories (Room + DataStore), remote clients (OkHttp)          │
 │   ├── local        Room database, DAOs, entities, migrations                    │
 │   ├── cloud        Google Drive (REST v3) + OneDrive (Microsoft Graph)          │
 │   ├── ai           backend client + offline rule-based coach                    │
@@ -141,27 +141,27 @@ Details and step-by-step console instructions: [API_SETUP.md](API_SETUP.md).
 
 ## 7. Roadmap
 
-| Phase | Content | Status is tracked in the README |
+| Phase | Content | Status |
 |---|---|---|
-| 1 | Architecture, schema, navigation, design system, project structure | |
-| 2 | All screens wired to real repositories | |
-| 3 | Fitness engine: calculators, progression, history, live workout | |
-| 4 | Nutrition engine: targets, adaptive TDEE, logging, meals, planning | |
-| 5 | Exercise media: images, anatomy, video player, offline downloads | |
-| 6 | Body transformation: photos, comparison, measurements, charts, timeline | |
-| 7 | AI coach: backend, context builder, offline fallback | |
-| 8 | Cloud: Google Drive + OneDrive backup and restore | |
-| 9 | Tests, CI, release build | |
+| 1 | Architecture, schema, navigation, design system, project structure | Done |
+| 2 | All screens wired to real repositories | Done |
+| 3 | Fitness engine: calculators, progression, history, live workout | Done |
+| 4 | Nutrition engine: targets, adaptive TDEE, logging, meals, planning | Done |
+| 5 | Exercise media: images, anatomy, video player, offline downloads | Done |
+| 6 | Body transformation: photos, comparison, measurements, charts, timeline | Done |
+| 7 | AI coach: backend, context builder, offline fallback | Implemented; the online coach needs the backend deployed with your key |
+| 8 | Cloud: Google Drive + OneDrive backup and restore | Implemented and tested at the archive level; sign-in needs your OAuth registrations (API_SETUP.md) |
+| 9 | Tests, CI, release build | Done (JVM tests; no on-device run yet) |
 
 ## 8. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
-| Exercise videos: most quality videos are copyrighted and not licensed for redistribution | The app ships no scraped or invented video URLs. The media model stores source + licence per item; the player streams direct media URLs the user adds or that carry a licence, hands YouTube links to the official YouTube app, and the library links out to the trusted sources' own search pages. Only media whose licence permits it can be downloaded. |
+| Exercise videos: most quality videos are copyrighted and not licensed for redistribution | The app ships no scraped or invented video URLs. The media model stores source + licence per item; the player streams direct media URLs the user adds or that carry a licence, hands YouTube links to the official YouTube app, and the library links out to site-restricted web searches of the trusted sources (MuscleWiki, Muscle & Strength, ACE, ExRx) and to YouTube search. Only media whose licence permits it can be downloaded. |
 | Calorie estimates are wrong for an individual | Targets start from Mifflin-St Jeor and are labelled estimates; the adaptive engine only adjusts after ≥14 days, ≥8 weigh-ins and adequate logging, by at most 150 kcal per step, and explains why. |
 | Recommending unsafe weights | Without recorded performance the engine only asks for a baseline set; increases are the smallest available increment and never more than ~5 %; decreases require two poor sessions in a row. |
 | Data loss | Room is the source of truth; backups are verified against the provider's returned size and our SHA-256 before they are marked successful; restore never overwrites newer rows; manual zip export exists. |
 | OAuth misconfiguration | Providers report "not configured" states in the UI instead of failing silently; setup steps are documented. |
-| Privacy of photos | Stored in app-private storage, excluded from Android auto-backup, uploaded only after explicit opt-in, never sent to AI unless the per-feature switch is on. |
+| Privacy of photos | Stored in app-private storage, excluded from Android auto-backup, uploaded to the user's cloud only after explicit opt-in, and never sent to AI (only meal photos can be, behind their own switch). |
 | AI unavailability | Offline coach answers from local data; the UI labels which source answered. |
 | Process death during a workout | Every set is written to Room the moment it is entered; the session stays `IN_PROGRESS` until finished and is offered for resumption. |

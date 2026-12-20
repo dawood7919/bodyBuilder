@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyForm AI</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_workout">Workout</string>
+    <string name="tab_nutrition">Nutrition</string>
+    <string name="tab_progress">Progress</string>
+    <string name="tab_coach">AI Coach</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_add">Add</string>
+    <string name="action_done">Done</string>
+    <string name="action_next">Next</string>
+    <string name="action_back">Back</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_start_workout">Start workout</string>
+    <string name="action_resume_workout">Resume workout</string>
+    <string name="settings">Settings</string>
+    <string name="estimate_disclaimer">Calorie, macro and body-composition numbers are estimates. Your weekly trend shows what is really happening.</string>
+    <string name="notif_channel_reminders">Reminders</string>
+    <string name="notif_channel_backup">Backups</string>
+    <string name="notif_channel_workout">Workout</string>
+</resources>

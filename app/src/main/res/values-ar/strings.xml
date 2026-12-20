@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyForm AI</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_workout">التمرين</string>
+    <string name="tab_nutrition">التغذية</string>
+    <string name="tab_progress">التقدم</string>
+    <string name="tab_coach">المدرب الذكي</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_done">تم</string>
+    <string name="action_next">التالي</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_skip">تخطي</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_start_workout">ابدأ التمرين</string>
+    <string name="action_resume_workout">استئناف التمرين</string>
+    <string name="settings">الإعدادات</string>
+    <string name="estimate_disclaimer">أرقام السعرات والمغذيات وتكوين الجسم تقديرية. اتجاهك الأسبوعي يوضح ما يحدث فعلاً.</string>
+    <string name="notif_channel_reminders">التذكيرات</string>
+    <string name="notif_channel_backup">النسخ الاحتياطي</string>
+    <string name="notif_channel_workout">التمرين</string>
+</resources>

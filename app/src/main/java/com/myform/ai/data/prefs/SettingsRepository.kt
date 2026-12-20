@@ -110,4 +110,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun setRestTimerVibrate(v: Boolean) = store.edit { it[K.vibrate] = v }
     suspend fun setLastAdaptiveReviewDay(d: Long) = store.edit { it[K.review] = d }
     suspend fun setLastHealthSyncDay(d: Long) = store.edit { it[K.healthSync] = d }
+
+    /** Back to first-run state: no profile, no consents, no connections, catalog re-seeded on next start. */
+    suspend fun resetAll() = store.edit { it.clear() }
 }

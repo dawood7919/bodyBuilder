@@ -56,7 +56,7 @@ class BodyService @Inject constructor(
 
     val photoSets: Flow<List<PhotoSet>> = photos.map { list ->
         list.groupBy { it.epochDay }.map { (day, ps) ->
-            PhotoSet(day, ps.sortedByDescending { it.capturedAt }.associateBy { it.pose }, ps.firstNotNullOfOrNull { it.weightKgAtCapture })
+            PhotoSet(day, ps.sortedBy { it.capturedAt }.associateBy { it.pose }, ps.firstNotNullOfOrNull { it.weightKgAtCapture })
         }.sortedByDescending { it.epochDay }
     }
 

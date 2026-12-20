@@ -70,6 +70,10 @@ class AnalyticsService @Inject constructor(
             }
         }
 
+    val records: Flow<List<com.myform.ai.data.local.PersonalRecordEntity>> = profiles.activeProfileId.flatMapLatest { pid ->
+        if (pid == null) flowOf(emptyList()) else sessionDao.observeRecords(pid)
+    }
+
     val trainedExercises: Flow<List<ExerciseHistoryHeader>> = profiles.activeProfileId.flatMapLatest { pid ->
         if (pid == null) flowOf(emptyList()) else sessionDao.observeTrainedExercises(pid)
     }

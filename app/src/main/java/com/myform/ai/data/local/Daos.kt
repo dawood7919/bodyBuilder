@@ -143,6 +143,12 @@ interface ProgramDao {
     @Query("SELECT * FROM workout_program WHERE id = :id")
     suspend fun program(id: String): WorkoutProgramEntity?
 
+    @Query("SELECT * FROM workout_program WHERE id = :id")
+    fun observeProgram(id: String): Flow<WorkoutProgramEntity?>
+
+    @Query("DELETE FROM workout_day WHERE id = :id")
+    suspend fun deleteDay(id: String)
+
     @Query("SELECT * FROM workout_day WHERE programId = :programId ORDER BY dayOrder")
     fun observeDays(programId: String): Flow<List<WorkoutDayEntity>>
 
@@ -323,6 +329,9 @@ interface SessionDao {
 
     @Query("SELECT * FROM personal_record WHERE sessionId = :sessionId")
     suspend fun recordsForSession(sessionId: String): List<PersonalRecordEntity>
+
+    @Query("DELETE FROM personal_record WHERE sessionId = :sessionId")
+    suspend fun deleteRecordsForSession(sessionId: String)
 }
 
 data class SavedMealWithItems(

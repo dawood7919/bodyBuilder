@@ -92,6 +92,23 @@ class ProgramService @Inject constructor(
 
     suspend fun updateDay(day: WorkoutDayEntity) = programDao.upsertDay(day.copy(updatedAt = clock.now()))
 
+    suspend fun addDay(programId: String, name: String, focus: String, weekday: Int?): String {
+        val order = programDao.days(programId).maxOfOrNull { it.dayOrder }?.plus(1) ?: 0
+        val day = WorkoutDayEntity(programId = programId, name = name.ifBlank { "Day ${order + 1}" }, focus = focus, weekday = weekday, dayOrder = order)
+        programDao.upsertDay(day)
+        return day.id
+    }
+
+    /** Deletes a planned day. Past sessions of that day keep their data (their day link is cleared). */
+    suspend fun deleteDay(dayId: String) = programDao.deleteDay(dayId)
+
+    fun program(programId: String) = programDao.observeProgram(programId)
+
+    suspend fun rename(programId: String, name: String) {
+        val p = programDao.program(programId) ?: return
+        programDao.upsertProgram(p.copy(name = name.trim().ifEmpty { p.name }, updatedAt = clock.now()))
+    }
+
     suspend fun addExercise(dayId: String, exerciseId: String) {
         val e = exerciseDao.get(exerciseId) ?: return
         programDao.upsertPlanned(

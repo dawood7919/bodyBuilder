@@ -257,5 +257,18 @@ class WorkoutService @Inject constructor(
         else sessionDao.updateSession(s.copy(status = SessionStatus.ABANDONED, endedAt = clock.now(), updatedAt = clock.now()))
     }
 
-    suspend fun deleteCompleted(sessionId: String) = sessionDao.deleteSession(sessionId)
+    /** Deletes a logged workout (e.g. one entered by mistake) together with the records it produced. */
+    suspend fun deleteCompleted(sessionId: String) {
+        db.withTransaction {
+            sessionDao.deleteRecordsForSession(sessionId)
+            sessionDao.deleteSession(sessionId)
+        }
+        analytics.refreshMilestones()
+    }
+
+    suspend fun records(sessionId: String): List<PersonalRecordEntity> = sessionDao.recordsForSession(sessionId)
+
+    /** The most recent completed session of [exerciseId] before [sessionId], for side-by-side comparison. */
+    suspend fun previousPerformance(exerciseId: String, sessionId: String): SessionPerformance? =
+        historyFor(exerciseId, sessionId).firstOrNull()
 }

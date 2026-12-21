@@ -22,7 +22,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The action's default package list includes the obsolete "tools" package, which Google's
+      # repository no longer serves, so sdkmanager fails. Ask only for what the build needs;
+      # AGP downloads the SDK platform and build-tools itself.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - uses: gradle/actions/setup-gradle@v4
 

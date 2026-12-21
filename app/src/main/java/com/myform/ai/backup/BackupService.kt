@@ -1,5 +1,6 @@
 package com.myform.ai.backup
 
+import com.myform.ai.domain.i18n.tr
 import android.content.Context
 import android.net.Uri
 import androidx.core.app.NotificationCompat
@@ -54,6 +55,7 @@ class BackupService @Inject constructor(
     private val settings: SettingsRepository,
     private val reminders: ReminderScheduler,
     private val analytics: AnalyticsService,
+    private val seeder: com.myform.ai.data.local.CatalogSeeder,
 ) {
     private val lock = Mutex()
     val history: Flow<List<CloudBackupRecordEntity>> = systemDao.observeBackups()
@@ -76,16 +78,16 @@ class BackupService @Inject constructor(
         val includePhotos = settings.current().backupIncludePhotos
         var record = CloudBackupRecordEntity(
             provider = type, remoteId = null, fileName = "", sizeBytes = 0, sha256 = null, rows = 0, photos = 0, uploadedBlobs = 0,
-            status = BackupStatus.IN_PROGRESS, message = "Preparing…",
+            status = BackupStatus.IN_PROGRESS, message = tr("Preparing…", "جارٍ التحضير…"),
         )
         systemDao.upsertBackup(record)
         var archive: File? = null
         try {
-            if (!p.isConnected()) throw AuthRequiredException("Connect ${type.label} first.")
+            if (!p.isConnected()) throw AuthRequiredException(tr("Connect ${type.label} first.", "اربط ${type.label} أولًا."))
             val export = archiver.export(work, BackupKind.CLOUD_DATA_WITH_REMOTE_BLOBS, includePhotos)
             archive = export.file
             val sha = withContext(Dispatchers.IO) { archive.inputStream().use { Checksums.sha256(it) } }
-            record = record.copy(fileName = archive.name, sizeBytes = archive.length(), sha256 = sha, rows = export.manifest.totalRows, photos = export.manifest.blobs.size, message = "Uploading photos…")
+            record = record.copy(fileName = archive.name, sizeBytes = archive.length(), sha256 = sha, rows = export.manifest.totalRows, photos = export.manifest.blobs.size, message = tr("Uploading photos…", "جارٍ رفع الصور…"))
             systemDao.upsertBackup(record)
 
             // Incremental media: blobs are content-addressed, so a photo is uploaded once, ever.
@@ -99,7 +101,7 @@ class BackupService @Inject constructor(
                 p.upload(name, f, "application/octet-stream")
                 uploaded++
             }
-            record = record.copy(uploadedBlobs = uploaded, message = "Uploading data…")
+            record = record.copy(uploadedBlobs = uploaded, message = tr("Uploading data…", "جارٍ رفع البيانات…"))
             systemDao.upsertBackup(record)
 
             val remote = p.upload(archive.name, archive, "application/zip")
@@ -108,17 +110,17 @@ class BackupService @Inject constructor(
             try {
                 p.download(remote.id, check)
                 val remoteSha = withContext(Dispatchers.IO) { check.inputStream().use { Checksums.sha256(it) } }
-                if (remoteSha != sha) throw CloudException("The uploaded backup does not match the local copy (checksum mismatch).")
+                if (remoteSha != sha) throw CloudException(tr("The uploaded backup does not match the local copy (checksum mismatch).", "النسخة المرفوعة لا تطابق النسخة المحلية (البصمة غير متطابقة)."))
             } finally {
                 check.delete()
             }
-            record = record.copy(remoteId = remote.id, status = BackupStatus.VERIFIED, message = "Verified", updatedAt = System.currentTimeMillis())
+            record = record.copy(remoteId = remote.id, status = BackupStatus.VERIFIED, message = tr("Verified", "تم التحقق"), updatedAt = System.currentTimeMillis())
             systemDao.upsertBackup(record)
             prune(p)
             BackupOutcome.Verified(record)
         } catch (e: AuthRequiredException) {
             systemDao.upsertBackup(record.copy(status = BackupStatus.FAILED, message = e.message, updatedAt = System.currentTimeMillis()))
-            BackupOutcome.Failed(e.message ?: "Sign-in required", needsReconnect = true)
+            BackupOutcome.Failed(e.message ?: tr("Sign-in required", "مطلوب تسجيل الدخول"), needsReconnect = true)
         } catch (e: Exception) {
             val msg = e.message ?: e.javaClass.simpleName
             systemDao.upsertBackup(record.copy(status = BackupStatus.FAILED, message = msg, updatedAt = System.currentTimeMillis()))
@@ -160,6 +162,8 @@ class BackupService @Inject constructor(
     }
 
     private suspend fun afterRestore() {
+        // Restored built-in rows may carry names in another language; rewrite them in the current one.
+        seeder.refresh()
         if (settings.current().activeProfileId.let { it == null || profileDao.get(it) == null }) {
             profileDao.all().firstOrNull()?.let { settings.setActiveProfile(it.id) }
         }
@@ -182,7 +186,7 @@ class BackupService @Inject constructor(
             val rec = CloudBackupRecordEntity(
                 provider = CloudProviderType.LOCAL_FILE, remoteId = uri.toString(), fileName = export.file.name, sizeBytes = export.file.length(),
                 sha256 = sha, rows = export.manifest.totalRows, photos = export.manifest.blobs.size, uploadedBlobs = export.manifest.blobs.size,
-                status = if (ok) BackupStatus.VERIFIED else BackupStatus.FAILED, message = if (ok) "Verified" else "Written file does not match",
+                status = if (ok) BackupStatus.VERIFIED else BackupStatus.FAILED, message = if (ok) tr("Verified", "تم التحقق") else tr("Written file does not match", "الملف المكتوب غير مطابق"),
             )
             systemDao.upsertBackup(rec)
             rec
@@ -240,9 +244,9 @@ class BackupWorker @AssistedInject constructor(
         if (!Channels.canPost(applicationContext)) return
         val n = NotificationCompat.Builder(applicationContext, Channels.BACKUP)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("${type.label} backup failed")
+            .setContentTitle(tr("${type.label} backup failed", "فشل النسخ الاحتياطي إلى ${type.label}"))
             .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$message\nOpen Settings → Backup to retry."))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(tr("$message\nOpen Settings → Backup to retry.", "$message\nافتح الإعدادات ← النسخ الاحتياطي لإعادة المحاولة.")))
             .setAutoCancel(true)
             .build()
         try { NotificationManagerCompat.from(applicationContext).notify(2001, n) } catch (_: SecurityException) {}

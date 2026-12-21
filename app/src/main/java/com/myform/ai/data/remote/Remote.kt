@@ -1,5 +1,6 @@
 package com.myform.ai.data.remote
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.data.prefs.SecureStore
 import com.myform.ai.data.prefs.SettingsRepository
 import com.myform.ai.domain.api.ChatRequest
@@ -9,6 +10,7 @@ import com.myform.ai.domain.api.PhotoEstimateRequest
 import com.myform.ai.domain.api.PhotoEstimateResponse
 import com.myform.ai.domain.api.ProgramRequest
 import com.myform.ai.domain.api.ProgramResponse
+import com.myform.ai.domain.api.VideoSearchResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -80,19 +82,19 @@ class OpenFoodFactsClient @Inject constructor(private val http: OkHttpClient, pr
 
     suspend fun lookup(barcode: String): NetResult<BarcodeFood?> = withContext(Dispatchers.IO) {
         val code = barcode.filter { it.isDigit() }
-        if (code.length !in 6..14) return@withContext NetResult.HttpError(400, "Not a product barcode")
+        if (code.length !in 6..14) return@withContext NetResult.HttpError(400, tr("Not a product barcode", "ليس باركود منتج"))
         val url = "${baseUrl}api/v2/product/$code.json?fields=product_name,brands,serving_quantity,serving_size,nutriments"
         try {
             http.newCall(Request.Builder().url(url).get().build()).execute().use { resp ->
                 if (resp.code == 404) return@use NetResult.Ok(null)
-                if (!resp.isSuccessful) return@use NetResult.HttpError(resp.code, "Open Food Facts returned ${resp.code}")
+                if (!resp.isSuccessful) return@use NetResult.HttpError(resp.code, tr("Open Food Facts returned ${resp.code}", "Open Food Facts ردّ بالرمز ${resp.code}"))
                 val body = json.decodeFromString(OffResponse.serializer(), resp.body!!.string())
                 NetResult.Ok(body.product?.takeIf { body.status == 1 }?.let { toFood(code, it) })
             }
         } catch (e: IOException) {
-            NetResult.Offline(e.message ?: "Network unavailable")
+            NetResult.Offline(e.message ?: tr("Network unavailable", "الشبكة غير متاحة"))
         } catch (e: kotlinx.serialization.SerializationException) {
-            NetResult.HttpError(0, "Unexpected response from Open Food Facts")
+            NetResult.HttpError(0, tr("Unexpected response from Open Food Facts", "رد غير متوقع من Open Food Facts"))
         }
     }
 
@@ -106,7 +108,7 @@ class OpenFoodFactsClient @Inject constructor(private val http: OkHttpClient, pr
         val serving = p.servingQuantity?.takeIf { it > 0 } ?: 100.0
         return BarcodeFood(
             barcode = code, name = name, brand = p.brands?.split(',')?.firstOrNull()?.trim(),
-            servingG = serving, servingLabel = p.servingSize ?: "${serving.toInt()} g",
+            servingG = serving, servingLabel = p.servingSize ?: tr("${serving.toInt()} g", "${serving.toInt()} جم"),
             kcal = kcal, protein = protein, carbs = carbs, fat = fat, fiber = n.fiber ?: 0.0,
         )
     }
@@ -135,10 +137,10 @@ class CoachBackendClient @Inject constructor(
         if (base.toHttpUrlOrNull() == null) return@withContext NetResult.NotConfigured("AI backend URL")
         try {
             http.newCall(Request.Builder().url("$base/health").get().build()).execute().use {
-                if (it.isSuccessful) NetResult.Ok(it.body?.string().orEmpty()) else NetResult.HttpError(it.code, "Backend returned ${it.code}")
+                if (it.isSuccessful) NetResult.Ok(it.body?.string().orEmpty()) else NetResult.HttpError(it.code, tr("Backend returned ${it.code}", "الخادم ردّ بالرمز ${it.code}"))
             }
         } catch (e: IOException) {
-            NetResult.Offline(e.message ?: "Network unavailable")
+            NetResult.Offline(e.message ?: tr("Network unavailable", "الشبكة غير متاحة"))
         }
     }
 
@@ -147,16 +149,23 @@ class CoachBackendClient @Inject constructor(
     suspend fun photoEstimate(req: PhotoEstimateRequest) =
         post("v1/nutrition/photo-estimate", req, PhotoEstimateRequest.serializer(), PhotoEstimateResponse.serializer())
 
-    private suspend fun <I, O> post(path: String, body: I, inS: KSerializer<I>, outS: KSerializer<O>): NetResult<O> = withContext(Dispatchers.IO) {
+    /** Embeddable YouTube videos for [query], found by the backend with its own YouTube key. */
+    suspend fun searchVideos(query: String): NetResult<VideoSearchResponse> {
+        val q = java.net.URLEncoder.encode(query.take(120), "UTF-8")
+        return send("v1/videos/search?q=$q", null, VideoSearchResponse.serializer())
+    }
+
+    private suspend fun <I, O> post(path: String, body: I, inS: KSerializer<I>, outS: KSerializer<O>): NetResult<O> =
+        send(path, json.encodeToString(inS, body), outS)
+
+    /** POSTs [jsonBody] when given, otherwise GETs. */
+    private suspend fun <O> send(path: String, jsonBody: String?, outS: KSerializer<O>): NetResult<O> = withContext(Dispatchers.IO) {
         val base = settings.current().aiBackendUrl.trimEnd('/')
         if (base.toHttpUrlOrNull() == null) return@withContext NetResult.NotConfigured("AI backend URL")
         val token = secure.get(SecureStore.AI_DEVICE_TOKEN)
         if (token.isNullOrBlank()) return@withContext NetResult.NotConfigured("AI device token")
-        val request = Request.Builder()
-            .url("$base/$path")
-            .header("Authorization", "Bearer $token")
-            .post(json.encodeToString(inS, body).toRequestBody(JSON))
-            .build()
+        val builder = Request.Builder().url("$base/$path").header("Authorization", "Bearer $token")
+        val request = (if (jsonBody != null) builder.post(jsonBody.toRequestBody(JSON)) else builder.get()).build()
         try {
             http.newCall(request).execute().use { resp ->
                 val text = resp.body?.string().orEmpty()
@@ -164,13 +173,13 @@ class CoachBackendClient @Inject constructor(
                     NetResult.Ok(json.decodeFromString(outS, text))
                 } else {
                     val msg = runCatching { json.decodeFromString(ErrorResponse.serializer(), text).message }.getOrNull()
-                    NetResult.HttpError(resp.code, msg ?: "AI service returned ${resp.code}")
+                    NetResult.HttpError(resp.code, msg ?: tr("AI service returned ${resp.code}", "خدمة الذكاء الاصطناعي ردّت بالرمز ${resp.code}"))
                 }
             }
         } catch (e: IOException) {
-            NetResult.Offline(e.message ?: "Network unavailable")
+            NetResult.Offline(e.message ?: tr("Network unavailable", "الشبكة غير متاحة"))
         } catch (e: kotlinx.serialization.SerializationException) {
-            NetResult.HttpError(0, "Unexpected response from AI service")
+            NetResult.HttpError(0, tr("Unexpected response from AI service", "رد غير متوقع من خدمة الذكاء الاصطناعي"))
         }
     }
 

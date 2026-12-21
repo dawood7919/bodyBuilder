@@ -1,5 +1,6 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import android.net.Uri
 import com.myform.ai.data.local.BodyDao
 import com.myform.ai.data.local.BodyMeasurementEntity
@@ -76,7 +77,7 @@ class BodyService @Inject constructor(
     // ── Weight ─────────────────────────────────────────────────────────────
 
     suspend fun logWeight(weightKg: Double, day: Long = clock.today(), source: WeightSource = WeightSource.MANUAL) {
-        require(weightKg in 25.0..350.0) { "Enter a weight between 25 and 350 kg" }
+        require(weightKg in 25.0..350.0) { tr("Enter a weight between 25 and 350 kg", "أدخل وزنًا بين 25 و350 كجم") }
         val pid = profiles.requireProfileId()
         // One entry per day and source: re-weighing the same day corrects it instead of duplicating.
         val existing = dao.weightOn(pid, day, source)
@@ -93,8 +94,8 @@ class BodyService @Inject constructor(
     suspend fun saveMeasurement(m: BodyMeasurementEntity): BodyMeasurementEntity {
         val pid = profiles.requireProfileId()
         val fields = listOf(m.weightKg, m.waistCm, m.chestCm, m.shouldersCm, m.armRightCm, m.armLeftCm, m.thighRightCm, m.thighLeftCm, m.neckCm, m.hipCm)
-        require(fields.any { it != null }) { "Enter at least one measurement" }
-        fields.drop(1).filterNotNull().forEach { require(it in 10.0..250.0) { "Circumferences must be between 10 and 250 cm" } }
+        require(fields.any { it != null }) { tr("Enter at least one measurement", "أدخل قياسًا واحدًا على الأقل") }
+        fields.drop(1).filterNotNull().forEach { require(it in 10.0..250.0) { tr("Circumferences must be between 10 and 250 cm", "المحيطات يجب أن تكون بين 10 و250 سم") } }
         val saved = m.copy(profileId = pid, updatedAt = clock.now())
         dao.upsertMeasurement(saved)
         m.weightKg?.let { logWeight(it, m.epochDay, WeightSource.MEASUREMENT) }

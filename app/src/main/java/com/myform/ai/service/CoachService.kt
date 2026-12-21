@@ -1,5 +1,6 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import android.net.Uri
 import android.util.Base64
 import com.myform.ai.data.local.AiConversationEntity
@@ -226,7 +227,7 @@ class CoachService @Inject constructor(
     suspend fun aiAvailable(): Boolean = backend.isConfigured()
 
     suspend fun newConversation(): String {
-        val c = AiConversationEntity(profileId = profiles.requireProfileId(), title = "New chat")
+        val c = AiConversationEntity(profileId = profiles.requireProfileId(), title = tr("New chat", "محادثة جديدة"))
         dao.upsertConversation(c)
         return c.id
     }
@@ -243,7 +244,7 @@ class CoachService @Inject constructor(
     suspend fun ask(conversationId: String, question: String): CoachAnswer {
         val text = question.trim()
         require(text.isNotEmpty())
-        val conv = dao.conversation(conversationId) ?: error("Conversation not found")
+        val conv = dao.conversation(conversationId) ?: error(tr("Conversation not found", "المحادثة غير موجودة"))
         val history = dao.messages(conversationId)
         dao.insertMessage(AiMessageEntity(conversationId = conversationId, source = MessageSource.USER, content = text, createdAt = clock.now()))
         if (history.isEmpty()) dao.upsertConversation(conv.copy(title = text.take(60), updatedAt = clock.now()))
@@ -256,12 +257,12 @@ class CoachService @Inject constructor(
                 .map { ChatTurn(if (it.source == MessageSource.USER) "user" else "assistant", it.content) } + ChatTurn("user", text)
             when (val r = backend.chat(ChatRequest(turns, snapshot.takeIf { s.aiShareData }))) {
                 is NetResult.Ok -> CoachAnswer.Ai(r.value.reply)
-                is NetResult.Offline -> offline(text, snapshot, "AI unavailable (offline) — answered from your data on this phone.")
-                is NetResult.HttpError -> offline(text, snapshot, "AI service error (${r.message}) — answered from your data on this phone.")
-                is NetResult.NotConfigured -> offline(text, snapshot, "AI not configured — answered from your data on this phone.")
+                is NetResult.Offline -> offline(text, snapshot, tr("AI unavailable (offline) — answered from your data on this phone.", "الذكاء الاصطناعي غير متاح (لا يوجد اتصال) — الإجابة من بياناتك على هذا الجوال."))
+                is NetResult.HttpError -> offline(text, snapshot, tr("AI service error (${r.message}) — answered from your data on this phone.", "خطأ في خدمة الذكاء الاصطناعي (${r.message}) — الإجابة من بياناتك على هذا الجوال."))
+                is NetResult.NotConfigured -> offline(text, snapshot, tr("AI not configured — answered from your data on this phone.", "الذكاء الاصطناعي غير مُعدّ — الإجابة من بياناتك على هذا الجوال."))
             }
         } else {
-            offline(text, snapshot, "Offline coach — connect an AI backend in Settings for open-ended answers.")
+            offline(text, snapshot, tr("Offline coach — connect an AI backend in Settings for open-ended answers.", "المدرب دون اتصال — اربط خادم الذكاء الاصطناعي من الإعدادات لإجابات مفتوحة."))
         }
         val (source, content) = when (answer) {
             is CoachAnswer.Ai -> MessageSource.AI to answer.text
@@ -272,22 +273,22 @@ class CoachService @Inject constructor(
     }
 
     private suspend fun offline(question: String, snapshot: CoachSnapshot?, reason: String): CoachAnswer {
-        if (snapshot == null) return CoachAnswer.Offline("Finish setting up your profile first, then I can coach you from your data.", reason)
+        if (snapshot == null) return CoachAnswer.Offline(tr("Finish setting up your profile first, then I can coach you from your data.", "أكمل إعداد ملفك الشخصي أولًا، ثم أستطيع تدريبك بناءً على بياناتك."), reason)
         return CoachAnswer.Offline(OfflineCoach(knowledge()).answer(question, snapshot).text, reason)
     }
 
     /** Asks the AI for a program built only from exercises in the local catalog; validated server-side. */
     suspend fun draftProgram(request: String): ProgramDraft {
-        if (!backend.isConfigured()) return ProgramDraft.Failed("AI backend not configured. You can still edit your program by hand.")
+        if (!backend.isConfigured()) return ProgramDraft.Failed(tr("AI backend not configured. You can still edit your program by hand.", "خادم الذكاء الاصطناعي غير مُعدّ. يمكنك تعديل برنامجك يدويًا."))
         val catalog = exerciseDao.all().filter { it.isCurated || it.isCustom }.map {
             CatalogExercise(it.id, it.name, it.primaryMuscle.name, it.equipment.name)
         }
         val snapshot = context.build().takeIf { settings.current().aiShareData }
         return when (val r = backend.program(ProgramRequest(request, snapshot, catalog))) {
             is NetResult.Ok -> ProgramDraft.Ready(r.value.program, r.value.rationale, fromAi = true)
-            is NetResult.Offline -> ProgramDraft.Failed("You're offline.")
+            is NetResult.Offline -> ProgramDraft.Failed(tr("You're offline.", "لا يوجد اتصال بالإنترنت."))
             is NetResult.HttpError -> ProgramDraft.Failed(r.message)
-            is NetResult.NotConfigured -> ProgramDraft.Failed("AI backend not configured.")
+            is NetResult.NotConfigured -> ProgramDraft.Failed(tr("AI backend not configured.", "خادم الذكاء الاصطناعي غير مُعدّ."))
         }
     }
 
@@ -298,14 +299,14 @@ class CoachService @Inject constructor(
     /** Meal photo estimate — requires the separate photo-sharing consent every time it is used. */
     suspend fun estimateMeal(uri: Uri, note: String?): PhotoEstimateResult {
         if (!settings.current().aiSharePhotos) return PhotoEstimateResult.NeedsConsent
-        if (!backend.isConfigured()) return PhotoEstimateResult.Failed("AI backend not configured. Log the meal manually instead.")
+        if (!backend.isConfigured()) return PhotoEstimateResult.Failed(tr("AI backend not configured. Log the meal manually instead.", "خادم الذكاء الاصطناعي غير مُعدّ. سجّل الوجبة يدويًا."))
         val bytes = photos.mealPhotoForUpload(uri)
         val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
         return when (val r = backend.photoEstimate(PhotoEstimateRequest(b64, "image/jpeg", note?.takeIf { it.isNotBlank() }))) {
             is NetResult.Ok -> PhotoEstimateResult.Ok(r.value.items, r.value.notes)
-            is NetResult.Offline -> PhotoEstimateResult.Failed("You're offline.")
+            is NetResult.Offline -> PhotoEstimateResult.Failed(tr("You're offline.", "لا يوجد اتصال بالإنترنت."))
             is NetResult.HttpError -> PhotoEstimateResult.Failed(r.message)
-            is NetResult.NotConfigured -> PhotoEstimateResult.Failed("AI backend not configured.")
+            is NetResult.NotConfigured -> PhotoEstimateResult.Failed(tr("AI backend not configured.", "خادم الذكاء الاصطناعي غير مُعدّ."))
         }
     }
 

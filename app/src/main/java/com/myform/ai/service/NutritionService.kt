@@ -1,5 +1,6 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import androidx.room.withTransaction
 import com.myform.ai.data.local.DailyNutritionEntity
 import com.myform.ai.data.local.DailyNutritionTotals
@@ -22,6 +23,7 @@ import com.myform.ai.domain.nutrition.Budget
 import com.myform.ai.domain.nutrition.FoodNutrients
 import com.myform.ai.domain.nutrition.MealPlan
 import com.myform.ai.domain.nutrition.MealPlanner
+import com.myform.ai.domain.nutrition.foodKey
 import com.myform.ai.domain.nutrition.PlannerRequest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -91,7 +93,7 @@ class NutritionService @Inject constructor(
     // ── Logging ────────────────────────────────────────────────────────────
 
     suspend fun log(day: Long, meal: MealType, food: FoodEntity, grams: Double): MealEntryEntity {
-        require(grams > 0 && grams < 5000) { "Enter a portion between 1 g and 5 kg" }
+        require(grams > 0 && grams < 5000) { tr("Enter a portion between 1 g and 5 kg", "أدخل كمية بين 1 جم و5 كجم") }
         val pid = profiles.requireProfileId()
         val n = food.forGrams(grams)
         val entry = MealEntryEntity(
@@ -157,14 +159,14 @@ class NutritionService @Inject constructor(
     // ── Foods ──────────────────────────────────────────────────────────────
 
     suspend fun createCustomFood(input: CustomFoodInput, existingId: String? = null): FoodEntity {
-        require(input.name.isNotBlank()) { "Name is required" }
-        require(input.servingG > 0) { "Serving size must be above 0 g" }
+        require(input.name.isNotBlank()) { tr("Name is required", "الاسم مطلوب") }
+        require(input.servingG > 0) { tr("Serving size must be above 0 g", "حجم الحصة يجب أن يكون أكبر من 0 جم") }
         val k = 100.0 / input.servingG
         val existing = existingId?.let { dao.food(it) }
         val food = FoodEntity(
             id = existing?.id ?: newId(),
             name = input.name.trim(), brand = input.brand?.trim()?.ifEmpty { null },
-            servingSizeG = input.servingG, servingLabel = input.servingLabel.ifBlank { "${input.servingG.toInt()} g" },
+            servingSizeG = input.servingG, servingLabel = input.servingLabel.ifBlank { tr("${input.servingG.toInt()} g", "${input.servingG.toInt()} جم") },
             kcalPer100g = input.kcalPerServing * k, proteinPer100g = input.proteinPerServing * k, carbsPer100g = input.carbsPerServing * k,
             fatPer100g = input.fatPerServing * k, fiberPer100g = input.fiberPerServing * k,
             barcode = input.barcode, source = existing?.source?.takeIf { it != FoodSource.BUILTIN } ?: FoodSource.CUSTOM,
@@ -196,9 +198,9 @@ class NutritionService @Inject constructor(
                 dao.upsertFood(food)
                 BarcodeResult.Found(food, fromCache = false)
             }
-            is NetResult.Offline -> BarcodeResult.Failed("You're offline. Connect to look up new barcodes, or add the food manually.")
+            is NetResult.Offline -> BarcodeResult.Failed(tr("You're offline. Connect to look up new barcodes, or add the food manually.", "لا يوجد اتصال. اتصل بالإنترنت للبحث عن باركود جديد، أو أضف الطعام يدويًا."))
             is NetResult.HttpError -> BarcodeResult.Failed(r.message)
-            is NetResult.NotConfigured -> BarcodeResult.Failed("Barcode lookup is not available")
+            is NetResult.NotConfigured -> BarcodeResult.Failed(tr("Barcode lookup is not available", "البحث بالباركود غير متاح"))
         }
     }
 
@@ -213,7 +215,7 @@ class NutritionService @Inject constructor(
 
     suspend fun saveMeal(name: String, items: List<Pair<String, Double>>): SavedMealEntity {
         val pid = profiles.requireProfileId()
-        val meal = SavedMealEntity(profileId = pid, name = name.trim().ifEmpty { "My meal" })
+        val meal = SavedMealEntity(profileId = pid, name = name.trim().ifEmpty { tr("My meal", "وجبتي") })
         db.withTransaction {
             dao.upsertSavedMeal(meal)
             dao.insertSavedMealItems(items.mapIndexed { i, (foodId, g) -> SavedMealItemEntity(mealId = meal.id, foodId = foodId, grams = g, position = i) })
@@ -252,8 +254,8 @@ class NutritionService @Inject constructor(
     ): MealPlan {
         val pid = profiles.requireProfileId()
         val profile = profiles.activeProfile.first() ?: throw NoProfileException()
-        val target = profiles.observeTarget(day).first() ?: error("Set up your nutrition targets first")
-        val foods = dao.allFoods().map { FoodNutrients(it.name, it.kcalPer100g, it.proteinPer100g, it.carbsPer100g, it.fatPer100g, it.fiberPer100g) }
+        val target = profiles.observeTarget(day).first() ?: error(tr("Set up your nutrition targets first", "اضبط أهدافك الغذائية أولًا"))
+        val foods = dao.allFoods().map { FoodNutrients(it.name, it.kcalPer100g, it.proteinPer100g, it.carbsPer100g, it.fatPer100g, it.fiberPer100g, it.plannerKey()) }
         val plan = MealPlanner(foods).plan(
             PlannerRequest(
                 calories = target.calories, proteinG = target.proteinG, diet = profile.dietaryPreference, budget = budget,
@@ -275,14 +277,20 @@ class NutritionService @Inject constructor(
     suspend fun logPlanMeal(day: Long, slot: MealType) {
         val plan = mealPlan(day).first() ?: return
         val meal = plan.slots.firstOrNull { it.slot == slot }?.chosen ?: return
-        val byName = dao.allFoods().associateBy { it.name.lowercase() }
-        meal.items.forEach { item -> byName[item.food.lowercase()]?.let { log(day, slot, it, item.grams) } }
+        val foods = dao.allFoods()
+        val byKey = foods.associateBy { foodKey(it.plannerKey()) }
+        val byName = foods.associateBy { it.name.lowercase() }
+        meal.items.forEach { item -> (byKey[item.key] ?: byName[item.food.lowercase()])?.let { log(day, slot, it, item.grams) } }
     }
+
+    /** Built-in foods keep their English reference key in the id (see CatalogSeeder), whatever language the name is in. */
+    private fun FoodEntity.plannerKey(): String =
+        if (source == FoodSource.BUILTIN && id.startsWith("builtin:")) id.substringAfterLast(':') else name
 
     private suspend fun storePlan(pid: String, day: Long, plan: MealPlan) {
         dao.upsertMealPlan(
             MealPlanEntity(
-                id = "$pid:$day", profileId = pid, epochDay = day, title = "Plan for day $day",
+                id = "$pid:$day", profileId = pid, epochDay = day, title = tr("Plan for day $day", "خطة اليوم $day"),
                 planJson = json.encodeToString(MealPlan.serializer(), plan), source = "planner", updatedAt = clock.now(),
             ),
         )

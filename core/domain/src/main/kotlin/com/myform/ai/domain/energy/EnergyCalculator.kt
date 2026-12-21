@@ -1,5 +1,6 @@
 package com.myform.ai.domain.energy
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.domain.model.ActivityLevel
 import com.myform.ai.domain.model.Experience
 import com.myform.ai.domain.model.GoalType
@@ -92,10 +93,10 @@ object EnergyCalculator {
         if (input.averageDailySteps != null && input.averageDailySteps > 0) {
             // Sedentary baseline (BMR × 1.2 incl. thermic effect of food) plus measured walking.
             lifestyle = bmr * 0.2 + input.averageDailySteps * STEP_KCAL_PER_KG * input.weightKg
-            method = "Mifflin-St Jeor BMR + ${input.averageDailySteps} steps/day + training"
+            method = tr("Mifflin-St Jeor BMR + ${input.averageDailySteps} steps/day + training", "الأيض الأساسي (Mifflin-St Jeor) + ${input.averageDailySteps} خطوة/يوم + التمرين")
         } else {
             lifestyle = bmr * (input.activityLevel.factor - 1.0)
-            method = "Mifflin-St Jeor BMR × lifestyle factor ${input.activityLevel.factor} + training"
+            method = tr("Mifflin-St Jeor BMR × lifestyle factor ${input.activityLevel.factor} + training", "الأيض الأساسي (Mifflin-St Jeor) × معامل النشاط ${input.activityLevel.factor} + التمرين")
         }
         val training = input.trainingDaysPerWeek.coerceIn(0, 7) * SESSION_KCAL_PER_KG * input.weightKg / 7.0
         val maintenance = bmr + lifestyle + training

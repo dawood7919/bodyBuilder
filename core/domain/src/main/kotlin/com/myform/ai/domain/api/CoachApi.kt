@@ -56,3 +56,10 @@ data class PhotoEstimateResponse(val items: List<FoodEstimate>, val notes: Strin
 
 @Serializable
 data class ErrorResponse(val error: String, val message: String)
+
+/** One YouTube video found for an exercise. Only the id is stored; playback uses YouTube's own player. */
+@Serializable
+data class VideoHit(val videoId: String, val title: String, val channel: String)
+
+@Serializable
+data class VideoSearchResponse(val videos: List<VideoHit>)

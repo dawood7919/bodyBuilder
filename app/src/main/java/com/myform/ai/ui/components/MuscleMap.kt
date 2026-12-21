@@ -1,5 +1,6 @@
 package com.myform.ai.ui.components
 
+import com.myform.ai.domain.i18n.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,16 +43,16 @@ fun MuscleMap(primary: MuscleGroup, secondary: List<MuscleGroup>, modifier: Modi
         m in secondary -> sec
         else -> base
     }
-    val desc = "Target: ${primary.label}" + if (secondary.isNotEmpty()) ". Secondary: ${secondary.joinToString { it.label }}" else ""
+    val desc = tr("Target: ${primary.label}", "العضلة المستهدفة: ${primary.label}") + if (secondary.isNotEmpty()) tr(". Secondary: ${secondary.joinToString { it.label }}", ". العضلات المساعدة: ${secondary.joinToString("، ") { it.label }}") else ""
     Column(modifier.semantics { contentDescription = desc }) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            BodyView("Front", Modifier.weight(1f), outline) { front(::color) }
-            BodyView("Back", Modifier.weight(1f), outline) { back(::color) }
+            BodyView(tr("Front", "أمام"), Modifier.weight(1f), outline) { front(::color) }
+            BodyView(tr("Back", "خلف"), Modifier.weight(1f), outline) { back(::color) }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Legend(accent, "Primary")
+            Legend(accent, tr("Primary", "أساسية"))
             Spacer(Modifier.width(16.dp))
-            Legend(sec, "Secondary")
+            Legend(sec, tr("Secondary", "مساعدة"))
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.myform.ai.domain.training
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.domain.model.SessionPerformance
 import com.myform.ai.domain.model.SetRecord
 import kotlinx.serialization.Serializable
@@ -35,11 +36,14 @@ object StrengthMath {
 }
 
 @Serializable
-enum class RecordType(val label: String) {
-    ESTIMATED_1RM("Estimated 1RM"),
-    HEAVIEST_WEIGHT("Heaviest weight"),
-    MOST_REPS("Most reps at a weight"),
-    BEST_SET_VOLUME("Best set volume"),
+enum class RecordType(private val en: String, private val ar: String) {
+    ESTIMATED_1RM("Estimated 1RM", "أقصى تكرار واحد تقديري"),
+    HEAVIEST_WEIGHT("Heaviest weight", "أثقل وزن"),
+    MOST_REPS("Most reps at a weight", "أكثر تكرارات بنفس الوزن"),
+    BEST_SET_VOLUME("Best set volume", "أعلى حجم لمجموعة"),
+    ;
+
+    val label: String get() = tr(en, ar)
 }
 
 @Serializable

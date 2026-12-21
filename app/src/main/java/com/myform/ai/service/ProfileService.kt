@@ -1,5 +1,6 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.data.local.BodyDao
 import com.myform.ai.data.local.BodyMeasurementEntity
 import com.myform.ai.data.local.DailyDao
@@ -36,7 +37,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToInt
 
-class NoProfileException : IllegalStateException("No active profile")
+class NoProfileException : IllegalStateException(tr("No active profile", "لا يوجد ملف شخصي نشط"))
 
 data class OnboardingInput(
     val name: String,
@@ -93,7 +94,7 @@ class ProfileService @Inject constructor(
     suspend fun createFromOnboarding(input: OnboardingInput): String {
         val today = clock.today()
         val profile = UserProfileEntity(
-            name = input.name.trim().ifEmpty { "Athlete" },
+            name = input.name.trim().ifEmpty { tr("Athlete", "بطل") },
             sex = input.sex,
             ageYears = input.ageYears,
             ageSetEpochDay = today,
@@ -119,20 +120,20 @@ class ProfileService @Inject constructor(
         bodyDao.upsertWeight(WeightEntryEntity(profileId = profile.id, epochDay = today, weightKg = input.weightKg, source = WeightSource.MANUAL))
         input.measurements?.let { bodyDao.upsertMeasurement(it.copy(profileId = profile.id, epochDay = today, weightKg = input.weightKg)) }
         settings.setActiveProfile(profile.id)
-        recalculateTargets(profile.id, "Initial estimate from your profile")
+        recalculateTargets(profile.id, tr("Initial estimate from your profile", "تقدير أولي من ملفك الشخصي"))
         return profile.id
     }
 
     fun phaseName(goal: GoalType) = when (goal) {
-        GoalType.LEAN_BULK -> "Lean bulk – phase 1"
-        GoalType.RECOMP -> "Recomposition"
-        GoalType.MAINTAIN -> "Maintenance"
-        GoalType.CUT -> "Fat loss"
+        GoalType.LEAN_BULK -> tr("Lean bulk – phase 1", "تضخيم نظيف – المرحلة 1")
+        GoalType.RECOMP -> tr("Recomposition", "إعادة تشكيل الجسم")
+        GoalType.MAINTAIN -> tr("Maintenance", "ثبات")
+        GoalType.CUT -> tr("Fat loss", "خسارة دهون")
     }
 
     suspend fun updateProfile(updated: UserProfileEntity) {
         profileDao.upsert(updated.copy(updatedAt = clock.now()))
-        recalculateTargets(updated.id, "Profile updated")
+        recalculateTargets(updated.id, tr("Profile updated", "حُدّث الملف الشخصي"))
     }
 
     suspend fun updateGoal(goalType: GoalType, targetWeightKg: Double?, weeklyRateKg: Double?) {
@@ -149,7 +150,7 @@ class ProfileService @Inject constructor(
                 ),
             )
         }
-        recalculateTargets(pid, "Goal changed")
+        recalculateTargets(pid, tr("Goal changed", "تغيّر الهدف"))
     }
 
     suspend fun energyInput(profileId: String): EnergyInput? {
@@ -177,9 +178,9 @@ class ProfileService @Inject constructor(
             calories = m.calories, proteinG = m.proteinG, carbsG = m.carbsG, fatG = m.fatG, fiberG = m.fiberG, waterMl = m.waterMl,
             maintenanceEstimate = e.maintenanceCalories,
             source = TargetSource.CALCULATED,
-            rationale = "$reason. ${e.method}: BMR ${e.bmr} kcal + lifestyle ${e.lifestyleCalories} + training ${e.trainingCalories} " +
-                "= maintenance ≈ ${e.maintenanceCalories} kcal; goal adjustment ${"%+d".format(e.goalAdjustment)} kcal " +
-                "(${"%+.2f".format(e.weeklyRateKg)} kg/week). This is an estimate until your weight trend confirms it.",
+            rationale = tr("$reason. ${e.method}: BMR ${e.bmr} kcal + lifestyle ${e.lifestyleCalories} + training ${e.trainingCalories} ", "$reason. ${e.method}: الأيض الأساسي ${e.bmr} سعرة + النشاط اليومي ${e.lifestyleCalories} + التمرين ${e.trainingCalories} ") +
+                tr("= maintenance ≈ ${e.maintenanceCalories} kcal; goal adjustment ${"%+d".format(e.goalAdjustment)} kcal ", "= سعرات الثبات ≈ ${e.maintenanceCalories} سعرة؛ تعديل الهدف ${"%+d".format(e.goalAdjustment)} سعرة ") +
+                tr("(${"%+.2f".format(e.weeklyRateKg)} kg/week). This is an estimate until your weight trend confirms it.", "(${"%+.2f".format(e.weeklyRateKg)} كجم/أسبوع). هذا تقدير حتى يؤكده اتجاه وزنك."),
         )
         profileDao.insertTarget(target)
         return target
@@ -192,7 +193,7 @@ class ProfileService @Inject constructor(
             NutritionTargetEntity(
                 profileId = pid, effectiveFromEpochDay = clock.today(), calories = calories, proteinG = proteinG, carbsG = carbsG,
                 fatG = fatG, fiberG = (calories / 1000.0 * 14).roundToInt(), waterMl = waterMl,
-                maintenanceEstimate = prev?.maintenanceEstimate, source = TargetSource.MANUAL, rationale = "Set manually.",
+                maintenanceEstimate = prev?.maintenanceEstimate, source = TargetSource.MANUAL, rationale = tr("Set manually.", "مضبوط يدويًا."),
             ),
         )
     }

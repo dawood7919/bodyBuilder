@@ -1,5 +1,6 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.data.health.HealthAvailability
 import com.myform.ai.data.health.HealthConnectGateway
 import com.myform.ai.data.local.DailyActivityEntity
@@ -66,7 +67,7 @@ class DailyService @Inject constructor(
         }
 
     suspend fun saveRecovery(day: Long, sleepHours: Double?, energy: Int?, soreness: Int?, recoveryFeeling: Int?, notes: String) {
-        sleepHours?.let { require(it in 0.0..24.0) { "Sleep must be between 0 and 24 hours" } }
+        sleepHours?.let { require(it in 0.0..24.0) { tr("Sleep must be between 0 and 24 hours", "النوم يجب أن يكون بين 0 و24 ساعة") } }
         listOfNotNull(energy, soreness, recoveryFeeling).forEach { require(it in 1..5) }
         val pid = profiles.requireProfileId()
         val existing = dao.recovery(pid, day)

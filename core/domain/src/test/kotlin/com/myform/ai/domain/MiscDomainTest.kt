@@ -108,4 +108,24 @@ class MiscDomainTest {
         assertTrue(c.answer("How do I do a Romanian deadlift?", snap).text.contains("Neutral spine"))
         assertTrue(c.answer("Analyze my last four weeks of progress.", snap).text.contains("10 of 16"))
     }
+
+    @Test
+    fun offlineCoachUnderstandsArabicQuestionsAndAnswersInArabic() {
+        val c = OfflineCoach(knowledge)
+        assertEquals(CoachIntent.TODAY_WORKOUT, c.detectIntent("إيش أتمرّن اليوم؟"))
+        assertEquals(CoachIntent.WEIGHT_TODAY, c.detectIntent("أي وزن أستخدم اليوم؟"))
+        assertEquals(CoachIntent.CALORIES, c.detectIntent("هل أزيد سعراتي؟"))
+        assertEquals(CoachIntent.FAT_GAIN, c.detectIntent("هل أكسب دهونًا أكثر من اللازم؟"))
+        assertEquals(CoachIntent.PLATEAU, c.detectIntent("ليش ما يزيد وزني في البنش برس؟"))
+        assertEquals(CoachIntent.NEW_PROGRAM, c.detectIntent("أنشئ لي برنامج بناء عضلات جديد لمدة 12 أسبوعًا يناسب جدولي."))
+        val before = com.myform.ai.domain.i18n.I18n.language
+        try {
+            com.myform.ai.domain.i18n.I18n.language = com.myform.ai.domain.i18n.AppLanguage.ARABIC
+            val text = c.answer("أي وزن أستخدم اليوم؟", snap).text
+            assertTrue(text, text.any { it in '\u0600'..'\u06FF' })
+            assertTrue(text, text.contains("10"))
+        } finally {
+            com.myform.ai.domain.i18n.I18n.language = before
+        }
+    }
 }

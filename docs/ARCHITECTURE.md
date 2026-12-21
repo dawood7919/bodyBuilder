@@ -122,8 +122,9 @@ start-up and offered for resumption from Home and the Workout tab.
 * **Components** – `StatRing`, `MacroBar`, `MetricCard`, `LineChart`, `BarChart`, `SectionHeader`,
   `MuscleMap` (original anatomical diagram), `EmptyState`, `ConfirmDialog`, `RestTimer`.
 * **Motion** – animated ring/bar fills, crossfades between states, no decorative motion during live workouts.
-* **RTL / Arabic** – every string is in `strings.xml`, layouts use start/end, `supportsRtl` is on; an `values-ar`
-  resource folder is prepared.
+* **RTL / Arabic** – Arabic is the default language and English is a setting. Texts are written inline as
+  `tr(en, ar)` so domain engines can explain themselves too; layouts use start/end and `supportsRtl` is on.
+  Western digits are kept in Arabic (`ar-u-nu-latn`) so weights and reps read the same in both languages.
 
 ## 6. External services
 
@@ -157,7 +158,7 @@ Details and step-by-step console instructions: [API_SETUP.md](API_SETUP.md).
 
 | Risk | Mitigation |
 |---|---|
-| Exercise videos: most quality videos are copyrighted and not licensed for redistribution | The app ships no scraped or invented video URLs. The media model stores source + licence per item; the player streams direct media URLs the user adds or that carry a licence, hands YouTube links to the official YouTube app, and the library links out to site-restricted web searches of the trusted sources (MuscleWiki, Muscle & Strength, ACE, ExRx) and to YouTube search. Only media whose licence permits it can be downloaded. |
+| Exercise videos: most quality videos are copyrighted and not licensed for redistribution | Nothing is downloaded or re-hosted. YouTube videos are played with YouTube's official embedded player and only their ids, titles and channels are stored: 219 hand-picked ids for the 73 essentials (each checked with YouTube's oEmbed endpoint), plus a backend search (YouTube Data API, embeddable videos only, key kept on the server) for the rest. Direct video files play in ExoPlayer and are saved offline only when their licence allows it. |
 | Calorie estimates are wrong for an individual | Targets start from Mifflin-St Jeor and are labelled estimates; the adaptive engine only adjusts after ≥14 days, ≥8 weigh-ins and adequate logging, by at most 150 kcal per step, and explains why. |
 | Recommending unsafe weights | Without recorded performance the engine only asks for a baseline set; increases are the smallest available increment and never more than ~5 %; decreases require two poor sessions in a row. |
 | Data loss | Room is the source of truth; backups are verified against the provider's returned size and our SHA-256 before they are marked successful; restore never overwrites newer rows; manual zip export exists. |

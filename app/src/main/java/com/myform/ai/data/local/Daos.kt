@@ -92,6 +92,9 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercise_media WHERE id = :id")
     suspend fun media(id: String): ExerciseMediaEntity?
 
+    @Query("SELECT * FROM exercise_media WHERE exerciseId = :exerciseId ORDER BY sortOrder")
+    suspend fun mediaFor(exerciseId: String): List<ExerciseMediaEntity>
+
     @Query("SELECT * FROM exercise_media WHERE downloadAllowed = 1 AND type IN ('IMAGE','VIDEO')")
     suspend fun downloadableMedia(): List<ExerciseMediaEntity>
 
@@ -356,7 +359,7 @@ interface NutritionDao {
     suspend fun upsertFood(food: FoodEntity)
 
     @Query(
-        """SELECT * FROM food WHERE name LIKE '%' || :q || '%' OR brand LIKE '%' || :q || '%'
+        """SELECT * FROM food WHERE name LIKE '%' || :q || '%' OR brand LIKE '%' || :q || '%' OR (source = 'BUILTIN' AND id LIKE '%' || REPLACE(:q, ' ', '') || '%')
            ORDER BY isFavorite DESC, (lastUsedAt IS NULL), lastUsedAt DESC, length(name), name LIMIT 80""",
     )
     fun search(q: String): Flow<List<FoodEntity>>

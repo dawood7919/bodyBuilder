@@ -45,6 +45,7 @@ class TestClock(var day: Long = LocalDate.of(2026, 1, 5).toEpochDay()) : Clock {
  * DataStore file, so tests don't share state.
  */
 class TestEnv(name: String = "env") : AutoCloseable {
+    init { useEnglish() }
     val context: Context = ApplicationProvider.getApplicationContext()
     val clock = TestClock()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -101,4 +102,15 @@ class TestEnv(name: String = "env") : AutoCloseable {
         scope.cancel()
         storeFile.delete()
     }
+}
+
+/** The app starts in Arabic; tests assert the English texts unless they switch on purpose. */
+fun useEnglish() { com.myform.ai.domain.i18n.I18n.language = com.myform.ai.domain.i18n.AppLanguage.ENGLISH }
+
+/** SecureStore needs the Android Keystore, which Robolectric lacks; tests keep values in memory. */
+class MemorySecureStore(context: Context) : com.myform.ai.data.prefs.SecureStore(context) {
+    private val values = HashMap<String, String>()
+    override fun put(name: String, value: String?) { if (value == null) values.remove(name) else values[name] = value }
+    override fun get(name: String): String? = values[name]
+    override fun has(name: String) = name in values
 }

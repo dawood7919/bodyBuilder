@@ -68,6 +68,7 @@ The phone never holds an Anthropic key. It talks to the small Ktor server in `ba
 | `CLAUDE_MODEL` | no | Default `claude-opus-5-5` |
 | `REQUESTS_PER_HOUR` | no | Per-token rate limit, default 120 |
 | `PORT` | no | Default 8080 |
+| `YOUTUBE_API_KEY` | no | Enables automatic video search for exercises without bundled videos (see §6) |
 
 ```bash
 # generate a device token
@@ -81,7 +82,7 @@ docker build -f backend/Dockerfile -t myform-backend .
 docker run -p 8080:8080 -e ANTHROPIC_API_KEY=… -e DEVICE_TOKENS=<token> myform-backend
 ```
 
-Endpoints: `GET /health`, `POST /v1/coach/chat`, `POST /v1/coach/program`, `POST /v1/nutrition/photo-estimate`. Each one needs `Authorization: Bearer <device token>`.
+Endpoints: `GET /health`, `GET /v1/videos/search?q=`, `POST /v1/coach/chat`, `POST /v1/coach/program`, `POST /v1/nutrition/photo-estimate`. Each one needs `Authorization: Bearer <device token>`.
 
 The backend uses structured outputs for programs and photo estimates. It also enables Anthropic's **server-side refusal fallbacks**: if a safety classifier declines a request, the API retries it on a suitable fallback model instead of failing.
 
@@ -109,10 +110,37 @@ No developer setup. On Android 14+ Health Connect is built in; on older versions
 
 Exercise data and images come from **free-exercise-db** (<https://github.com/yuhonas/free-exercise-db>, Unlicense / public domain). Images load from `raw.githubusercontent.com` and can be downloaded for offline use.
 
-No video URLs are bundled, because the project does not invent or scrape them. On each exercise you can:
+### Videos (YouTube, played inside the app)
+
+Each exercise page opens with a video player. Playback uses YouTube's official IFrame player (the
+`android-youtube-player` library): nothing is downloaded or re-hosted, ads and view counts stay with YouTube, and
+"YouTube app" opens the same video in the YouTube app.
+
+- **73 essential exercises:** `app/src/main/assets/exercise_videos.json` holds 3 hand-picked videos each (219 in
+  total) from channels such as NASM, ScottHermanFitness, Jeff Nippard, Jeremy Ethier, Bodybuilding.com, MuscleWiki,
+  BarBend and OPEX. Every id was checked with `https://www.youtube.com/oembed?url=…` before it was added: the video
+  exists and its owner allows embedding. "Another video" moves to the next one.
+- **The other 549 exercises:** the first time you open one, the app asks your backend's `GET /v1/videos/search` for
+  embeddable videos (YouTube Data API v3 `search.list` with `videoEmbeddable=true`, `safeSearch=strict`). The results
+  are saved on the phone and in backups. When the list runs out, "Another video" searches again.
+- **Your own links:** "Add link" accepts any YouTube link (watch, youtu.be, shorts); it plays in the same player.
+- A video that was deleted or that no longer allows embedding is skipped automatically.
+
+To enable automatic search:
+
+1. In Google Cloud Console (any project), enable **YouTube Data API v3**.
+2. **APIs & Services → Credentials → Create credentials → API key.** Restrict it to the YouTube Data API v3.
+3. Set it on the backend only: `YOUTUBE_API_KEY=…`. Never put it in the app.
+
+Each search costs 100 units of the free 10,000-unit daily quota, about 100 searches a day; the backend caches results
+for 24 h and each exercise is searched once and then stored on the phone.
+
+### Other links
+
+On each exercise you can also:
 
 - Search MuscleWiki, Muscle & Strength, ACE Fitness and ExRx, or YouTube.
 - **Add a link** you trust, with its source and licence:
   - Direct video files play in the built-in ExoPlayer and can be saved offline only if you confirm their licence allows it.
-  - YouTube links open in the official YouTube app.
+  - YouTube links play in the in-app YouTube player.
   - Web pages open in the browser.

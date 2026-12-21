@@ -1,5 +1,7 @@
 package com.myform.ai.ui.components
 
+import com.myform.ai.domain.i18n.normalizeDigits
+import com.myform.ai.domain.i18n.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -73,7 +75,7 @@ fun ScreenTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composab
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-            if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+            if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back", "رجوع")) }
         },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -165,7 +167,11 @@ fun NumberField(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = { v -> if (v.isEmpty() || v.matches(if (decimal) Regex("^\\d{0,4}([.,]\\d{0,2})?$") else Regex("^\\d{0,6}$"))) onValueChange(v) },
+        onValueChange = { raw ->
+            // Arabic keyboards type Arabic-Indic digits and "٫"; store plain ASCII digits.
+            val v = raw.normalizeDigits()
+            if (v.isEmpty() || v.matches(if (decimal) Regex("^\\d{0,4}([.,]\\d{0,2})?$") else Regex("^\\d{0,6}$"))) onValueChange(v)
+        },
         label = { Text(label) },
         suffix = suffix?.let { { Text(it) } },
         singleLine = true,
@@ -176,7 +182,13 @@ fun NumberField(
     )
 }
 
-fun String.toDecimal(): Double? = replace(',', '.').toDoubleOrNull()
+/** Unit labels in the current language. */
+val KG: String get() = tr("kg", "كجم")
+val CM: String get() = tr("cm", "سم")
+val KCAL: String get() = tr("kcal", "سعرة")
+val G: String get() = tr("g", "جم")
+
+fun String.toDecimal(): Double? = normalizeDigits().replace(',', '.').toDoubleOrNull()
 
 @Composable
 fun ConfirmDialog(
@@ -196,7 +208,7 @@ fun ConfirmDialog(
                 Text(confirm, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "إلغاء")) } },
     )
 }
 
@@ -266,7 +278,7 @@ fun MacroBar(label: String, eaten: Double, target: Int, color: Color, modifier: 
         }
         val left = target - eaten
         Text(
-            if (left >= 0) "${left.roundToInt()}$unit left" else "${(-left).roundToInt()}$unit over",
+            if (left >= 0) tr("${left.roundToInt()}$unit left", "متبقي ${left.roundToInt()}$unit") else tr("${(-left).roundToInt()}$unit over", "زيادة ${(-left).roundToInt()}$unit"),
             style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 2.dp),
         )
     }
@@ -290,7 +302,7 @@ fun LineChart(
     val all = series.flatMap { it.points }
     if (all.size < 2) {
         Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
-            Text("Add at least two entries to see a chart", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+            Text(tr("Add at least two entries to see a chart", "أضف قراءتين على الأقل لعرض الرسم البياني"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
         }
         return
     }
@@ -334,7 +346,7 @@ fun LineChart(
         }
         Row(Modifier.fillMaxWidth()) {
             Text(xFormat(minX), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted, modifier = Modifier.weight(1f))
-            Text(yFormat(rawMinY) + " min", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            Text(yFormat(rawMinY) + tr(" min", " د"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             Text(xFormat(all.maxOf { it.x }), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
         }
     }
@@ -381,9 +393,9 @@ fun fmtKg(v: Double?): String = when {
 fun fmtDay(epochDay: Long, pattern: String = "EEE d MMM"): String = LocalDate.ofEpochDay(epochDay).format(DateTimeFormatter.ofPattern(pattern))
 
 fun relativeDay(epochDay: Long, today: Long): String = when (today - epochDay) {
-    0L -> "Today"
-    1L -> "Yesterday"
-    -1L -> "Tomorrow"
-    in 2..6 -> "${today - epochDay} days ago"
+    0L -> tr("Today", "اليوم")
+    1L -> tr("Yesterday", "أمس")
+    -1L -> tr("Tomorrow", "غدًا")
+    in 2..6 -> tr("${today - epochDay} days ago", "قبل ${today - epochDay} أيام")
     else -> fmtDay(epochDay)
 }

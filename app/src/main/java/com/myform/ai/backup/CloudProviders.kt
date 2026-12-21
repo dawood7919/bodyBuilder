@@ -1,5 +1,6 @@
 package com.myform.ai.backup
 
+import com.myform.ai.domain.i18n.tr
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -69,8 +70,8 @@ interface CloudProvider {
 }
 
 private fun Response.requireOk(what: String): Response {
-    if (code == 401 || code == 403) throw AuthRequiredException("$what: access was revoked or expired. Reconnect the account.")
-    if (!isSuccessful) throw CloudException("$what failed (HTTP $code): ${body?.string()?.take(300)}")
+    if (code == 401 || code == 403) throw AuthRequiredException(tr("$what: access was revoked or expired. Reconnect the account.", "$what: الوصول أُلغي أو انتهت صلاحيته. أعد ربط الحساب."))
+    if (!isSuccessful) throw CloudException(tr("$what failed (HTTP $code): ${body?.string()?.take(300)}", "$what فشل (HTTP $code): ${body?.string()?.take(300)}"))
     return this
 }
 
@@ -114,8 +115,8 @@ class GoogleDriveProvider @Inject constructor(
 
     private suspend fun token(): String {
         val r = Identity.getAuthorizationClient(context).authorize(request).await()
-        if (r.hasResolution()) throw AuthRequiredException("Google Drive needs you to sign in again.")
-        return r.accessToken ?: throw AuthRequiredException("Google Drive did not return an access token.")
+        if (r.hasResolution()) throw AuthRequiredException(tr("Google Drive needs you to sign in again.", "Google Drive يحتاج تسجيل الدخول مرة أخرى."))
+        return r.accessToken ?: throw AuthRequiredException(tr("Google Drive did not return an access token.", "Google Drive لم يُرجع رمز وصول."))
     }
 
     override suspend fun isConnected(): Boolean = settings.current().googleConnected
@@ -158,14 +159,14 @@ class GoogleDriveProvider @Inject constructor(
                 .header("X-Upload-Content-Type", mime)
                 .header("X-Upload-Content-Length", file.length().toString())
                 .post(meta.toRequestBody("application/json; charset=UTF-8".toMediaType())),
-        ).use { it.requireOk("Start Drive upload").header("Location") } ?: throw CloudException("Drive did not return an upload session")
+        ).use { it.requireOk("Start Drive upload").header("Location") } ?: throw CloudException(tr("Drive did not return an upload session", "Drive لم يُرجع جلسة رفع"))
         val body = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(session).put(file.asRequestBody(mime.toMediaType())).build()).execute()
                 .use { it.requireOk("Upload to Drive").body!!.string() }
         }
         val remote = file(json.parseToJsonElement(body).jsonObject)
-        if (remote.size != file.length()) throw CloudException("Drive stored ${remote.size} bytes, expected ${file.length()}")
-        if (remote.md5 != null && remote.md5 != md5Hex(file)) throw CloudException("Drive checksum does not match the uploaded file")
+        if (remote.size != file.length()) throw CloudException(tr("Drive stored ${remote.size} bytes, expected ${file.length()}", "Drive حفظ ${remote.size} بايت، والمتوقع ${file.length()}"))
+        if (remote.md5 != null && remote.md5 != md5Hex(file)) throw CloudException(tr("Drive checksum does not match the uploaded file", "بصمة Drive لا تطابق الملف المرفوع"))
         return remote
     }
 
@@ -226,7 +227,7 @@ class OneDriveProvider @Inject constructor(
     val isConfigured: Boolean get() = BuildConfig.ONEDRIVE_CLIENT_ID.isNotBlank()
 
     fun authorizationIntent(): Intent {
-        check(isConfigured) { "OneDrive is not configured in this build (ONEDRIVE_CLIENT_ID is empty)." }
+        check(isConfigured) { tr("OneDrive is not configured in this build (ONEDRIVE_CLIENT_ID is empty).", "OneDrive غير مُعدّ في هذه النسخة (ONEDRIVE_CLIENT_ID فارغ).") }
         val req = AppAuthRequest.Builder(config, BuildConfig.ONEDRIVE_CLIENT_ID, ResponseTypeValues.CODE, Uri.parse(REDIRECT))
             .setScopes(SCOPES)
             .setPrompt("select_account")
@@ -237,11 +238,11 @@ class OneDriveProvider @Inject constructor(
     suspend fun completeAuthorization(data: Intent): Boolean {
         val resp = AuthorizationResponse.fromIntent(data)
         val ex = AuthorizationException.fromIntent(data)
-        if (resp == null) throw AuthRequiredException(ex?.errorDescription ?: "OneDrive sign-in was cancelled.")
+        if (resp == null) throw AuthRequiredException(ex?.errorDescription ?: tr("OneDrive sign-in was cancelled.", "أُلغي تسجيل الدخول إلى OneDrive."))
         val state = AuthState(resp, ex)
         val token = suspendCancellableCoroutine { cont ->
             service.performTokenRequest(resp.createTokenExchangeRequest()) { t, e ->
-                if (t != null) cont.resume(t) else cont.resumeWithException(AuthRequiredException(e?.errorDescription ?: "Token exchange failed"))
+                if (t != null) cont.resume(t) else cont.resumeWithException(AuthRequiredException(e?.errorDescription ?: tr("Token exchange failed", "فشل تبادل الرمز")))
             }
         }
         state.update(token, null)
@@ -254,12 +255,12 @@ class OneDriveProvider @Inject constructor(
     private fun loadState(): AuthState? = secure.get(SecureStore.ONEDRIVE_AUTH_STATE)?.let { runCatching { AuthState.jsonDeserialize(it) }.getOrNull() }
 
     private suspend fun token(): String {
-        val state = loadState() ?: throw AuthRequiredException("Connect OneDrive first.")
+        val state = loadState() ?: throw AuthRequiredException(tr("Connect OneDrive first.", "اربط OneDrive أولًا."))
         return suspendCancellableCoroutine { cont ->
             state.performActionWithFreshTokens(service) { access, _, ex ->
                 secure.put(SecureStore.ONEDRIVE_AUTH_STATE, state.jsonSerializeString())
                 if (access != null) cont.resume(access)
-                else cont.resumeWithException(AuthRequiredException(ex?.errorDescription ?: "OneDrive needs you to sign in again."))
+                else cont.resumeWithException(AuthRequiredException(ex?.errorDescription ?: tr("OneDrive needs you to sign in again.", "OneDrive يحتاج تسجيل الدخول مرة أخرى.")))
             }
         }
     }
@@ -298,7 +299,7 @@ class OneDriveProvider @Inject constructor(
         } else {
             uploadSession(path, file)
         }
-        if (remote.size != file.length()) throw CloudException("OneDrive stored ${remote.size} bytes, expected ${file.length()}")
+        if (remote.size != file.length()) throw CloudException(tr("OneDrive stored ${remote.size} bytes, expected ${file.length()}", "OneDrive حفظ ${remote.size} بايت، والمتوقع ${file.length()}"))
         return remote
     }
 
@@ -332,7 +333,7 @@ class OneDriveProvider @Inject constructor(
                 }
             }
         }
-        throw CloudException("OneDrive upload ended without a final response")
+        throw CloudException(tr("OneDrive upload ended without a final response", "انتهى الرفع إلى OneDrive بدون رد نهائي"))
     }
 
     override suspend fun download(id: String, dest: File) {

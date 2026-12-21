@@ -1,5 +1,8 @@
 package com.myform.ai.ui.progress
 
+import com.myform.ai.domain.i18n.tr
+import com.myform.ai.ui.components.CM
+import com.myform.ai.ui.components.KG
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -130,17 +133,21 @@ import kotlin.math.abs
 
 // ───────────────────────────── Measurement fields ─────────────────────────────
 
-enum class MeasureField(val label: String, val unit: String, val get: (BodyMeasurementEntity) -> Double?) {
-    WEIGHT("Weight", "kg", { it.weightKg }),
-    WAIST("Waist", "cm", { it.waistCm }),
-    CHEST("Chest", "cm", { it.chestCm }),
-    SHOULDERS("Shoulders", "cm", { it.shouldersCm }),
-    ARM_R("Right arm", "cm", { it.armRightCm }),
-    ARM_L("Left arm", "cm", { it.armLeftCm }),
-    THIGH_R("Right thigh", "cm", { it.thighRightCm }),
-    THIGH_L("Left thigh", "cm", { it.thighLeftCm }),
-    NECK("Neck", "cm", { it.neckCm }),
-    HIP("Hip", "cm", { it.hipCm }),
+enum class MeasureField(private val en: String, private val ar: String, private val isKg: Boolean, val get: (BodyMeasurementEntity) -> Double?) {
+    WEIGHT("Weight", "الوزن", true, { it.weightKg }),
+    WAIST("Waist", "الخصر", false, { it.waistCm }),
+    CHEST("Chest", "الصدر", false, { it.chestCm }),
+    SHOULDERS("Shoulders", "الأكتاف", false, { it.shouldersCm }),
+    ARM_R("Right arm", "الذراع اليمنى", false, { it.armRightCm }),
+    ARM_L("Left arm", "الذراع اليسرى", false, { it.armLeftCm }),
+    THIGH_R("Right thigh", "الفخذ الأيمن", false, { it.thighRightCm }),
+    THIGH_L("Left thigh", "الفخذ الأيسر", false, { it.thighLeftCm }),
+    NECK("Neck", "الرقبة", false, { it.neckCm }),
+    HIP("Hip", "الورك", false, { it.hipCm }),
+    ;
+
+    val label: String get() = tr(en, ar)
+    val unit: String get() = if (isKg) KG else CM
 }
 
 private fun signed(v: Double) = (if (v > 0) "+" else "") + fmtKg(v)
@@ -184,7 +191,7 @@ class ProgressViewModel @Inject constructor(
         strengthTrend.value = analytics.trends(6)
     }
 
-    fun logWeight(kg: Double) = launchSafe { body.logWeight(kg); say("Weight saved") }
+    fun logWeight(kg: Double) = launchSafe { body.logWeight(kg); say(tr("Weight saved", "حُفظ الوزن")) }
 }
 
 @Composable
@@ -205,32 +212,32 @@ fun ProgressScreen(nav: NavController, vm: ProgressViewModel = hiltViewModel()) 
 
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
-        topBar = { ScreenTopBar("Progress") },
+        topBar = { ScreenTopBar(tr("Progress", "التقدّم")) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { WeightCard(weights, targetWeight, bodyFat) { loggingWeight = true } }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HubTile("Measure", Icons.Default.Straighten, Modifier.weight(1f)) { nav.navigate(R0.MEASUREMENTS) }
-                    HubTile("Photos", Icons.Default.PhotoCamera, Modifier.weight(1f)) { nav.navigate(R0.PHOTOS) }
-                    HubTile("Compare", Icons.Default.CompareArrows, Modifier.weight(1f)) { nav.navigate(R0.compare()) }
+                    HubTile(tr("Measure", "القياسات"), Icons.Default.Straighten, Modifier.weight(1f)) { nav.navigate(R0.MEASUREMENTS) }
+                    HubTile(tr("Photos", "الصور"), Icons.Default.PhotoCamera, Modifier.weight(1f)) { nav.navigate(R0.PHOTOS) }
+                    HubTile(tr("Compare", "مقارنة"), Icons.Default.CompareArrows, Modifier.weight(1f)) { nav.navigate(R0.compare()) }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HubTile("Strength", Icons.Default.FitnessCenter, Modifier.weight(1f)) { nav.navigate(R0.STRENGTH) }
-                    HubTile("Timeline", Icons.Default.Timeline, Modifier.weight(1f)) { nav.navigate(R0.TIMELINE) }
-                    HubTile("Recovery", Icons.Default.Bedtime, Modifier.weight(1f)) { nav.navigate(R0.RECOVERY) }
+                    HubTile(tr("Strength", "القوة"), Icons.Default.FitnessCenter, Modifier.weight(1f)) { nav.navigate(R0.STRENGTH) }
+                    HubTile(tr("Timeline", "الرحلة"), Icons.Default.Timeline, Modifier.weight(1f)) { nav.navigate(R0.TIMELINE) }
+                    HubTile(tr("Recovery", "التعافي"), Icons.Default.Bedtime, Modifier.weight(1f)) { nav.navigate(R0.RECOVERY) }
                 }
             }
             item {
                 val last = sets.firstOrNull()
                 FitCard(onClick = { nav.navigate(R0.PHOTOS) }) {
-                    Text("Progress photos", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Progress photos", "صور التقدّم"), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        if (last == null) "No photos yet. Weekly front, side and back photos show changes the scale can't."
-                        else "${sets.size} check-ins · last ${fmtDay(last.epochDay)}" + if (vm.today - last.epochDay >= 7) " · this week's photos are due" else "",
+                        if (last == null) tr("No photos yet. Weekly front, side and back photos show changes the scale can't.", "لا توجد صور بعد. الصور الأسبوعية من الأمام والجانب والخلف تُظهر تغييرات لا يُظهرها الميزان.")
+                        else tr("${sets.size} check-ins · last ${fmtDay(last.epochDay)}", "${sets.size} تسجيل · آخرها ${fmtDay(last.epochDay)}") + if (vm.today - last.epochDay >= 7) tr(" · this week's photos are due", " · حان موعد صور هذا الأسبوع") else "",
                         style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                     )
                 }
@@ -238,14 +245,14 @@ fun ProgressScreen(nav: NavController, vm: ProgressViewModel = hiltViewModel()) 
             if (measurements.size >= 1) {
                 item {
                     FitCard(onClick = { nav.navigate(R0.MEASUREMENTS) }) {
-                        Text("Body measurements", style = MaterialTheme.typography.titleSmall)
+                        Text(tr("Body measurements", "قياسات الجسم"), style = MaterialTheme.typography.titleSmall)
                         val first = measurements.last(); val latest = measurements.first()
                         FlowRow3(listOf(MeasureField.WAIST, MeasureField.CHEST, MeasureField.SHOULDERS, MeasureField.ARM_R).mapNotNull { f ->
                             f.get(latest)?.let { v -> Triple(f.label, "${fmtKg(v)} ${f.unit}", f.get(first)?.takeIf { first.id != latest.id }?.let { signed(v - it) }) }
                         })
                         val waist = measurements.mapNotNull { m -> m.waistCm?.let { ChartPoint(m.epochDay, it) } }.sortedBy { it.x }
                         if (waist.size >= 2) {
-                            Text("Waist", style = MaterialTheme.typography.labelMedium, color = Fit.colors.muted, modifier = Modifier.padding(top = 8.dp))
+                            Text(tr("Waist", "الخصر"), style = MaterialTheme.typography.labelMedium, color = Fit.colors.muted, modifier = Modifier.padding(top = 8.dp))
                             LineChart(listOf(ChartSeries(waist, Fit.colors.carbs)), height = 120.dp)
                         }
                     }
@@ -253,8 +260,8 @@ fun ProgressScreen(nav: NavController, vm: ProgressViewModel = hiltViewModel()) 
             }
             item {
                 FitCard {
-                    Text("Training consistency", style = MaterialTheme.typography.titleSmall)
-                    Text("Workouts per week, last 8 weeks", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                    Text(tr("Training consistency", "انتظام التمرين"), style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Workouts per week, last 8 weeks", "التمارين في الأسبوع، آخر 8 أسابيع"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                     BarChart(
                         consistency.map { BarValue(LocalDate.ofEpochDay(it.weekStartDay).format(DateTimeFormatter.ofPattern("d/M")), it.sessions.toDouble()) },
                         target = profile?.trainingDaysPerWeek?.toDouble(), height = 120.dp, modifier = Modifier.padding(top = 8.dp),
@@ -264,16 +271,16 @@ fun ProgressScreen(nav: NavController, vm: ProgressViewModel = hiltViewModel()) 
             item {
                 FitCard {
                     val logged = adherence.count { it.logged }
-                    Text("Nutrition adherence · 28 days", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Nutrition adherence · 28 days", "الالتزام الغذائي · 28 يومًا"), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "$logged days logged · calories within 10 % on ${adherence.count { it.onCalories }} · protein hit on ${adherence.count { it.onProtein }}",
+                        tr("$logged days logged · calories within 10 % on ${adherence.count { it.onCalories }} · protein hit on ${adherence.count { it.onProtein }}", "$logged يوم مسجّل · السعرات ضمن 10% في ${adherence.count { it.onCalories }} · تحقّق البروتين في ${adherence.count { it.onProtein }}"),
                         style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                     )
                     AdherenceGrid(adherence)
                 }
             }
             if (trends.isNotEmpty()) {
-                item { SectionHeader("Strength", action = "All", onAction = { nav.navigate(R0.STRENGTH) }) }
+                item { SectionHeader(tr("Strength", "القوة"), action = tr("All", "الكل"), onAction = { nav.navigate(R0.STRENGTH) }) }
                 items(trends, key = { it.exerciseId }) { t -> TrendRow(t) { nav.navigate(R0.strengthExercise(t.exerciseId)) } }
             }
         }
@@ -309,18 +316,18 @@ fun WeightCard(w: WeightSeries?, target: Double?, bodyFat: Double?, onLog: () ->
     FitCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Body weight", style = MaterialTheme.typography.titleSmall)
+                Text(tr("Body weight", "وزن الجسم"), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    w?.latestTrend?.let { "Trend ${fmtKg(it)} kg" + (w.weeklyRateKg?.let { r -> " · ${signed(r)} kg/week" } ?: "") } ?: "Log weigh-ins to see your trend",
+                    w?.latestTrend?.let { tr("Trend ${fmtKg(it)} kg", "الاتجاه ${fmtKg(it)} كجم") + (w.weeklyRateKg?.let { r -> tr(" · ${signed(r)} kg/week", " · ${signed(r)} كجم/أسبوع") } ?: "") } ?: tr("Log weigh-ins to see your trend", "سجّل وزنك لترى الاتجاه"),
                     style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                 )
             }
-            Button(onClick = onLog) { Icon(Icons.Default.Add, null); Text(" Weigh-in") }
+            Button(onClick = onLog) { Icon(Icons.Default.Add, null); Text(tr(" Weigh-in", " تسجيل الوزن")) }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            StatValue(w?.latest?.let(::fmtKg) ?: "–", "Latest", unit = "kg")
-            StatValue(target?.let(::fmtKg) ?: "–", "Target", unit = "kg")
-            StatValue(bodyFat?.let { "%.1f".format(it) } ?: "–", "Body fat est.", unit = "%")
+            StatValue(w?.latest?.let(::fmtKg) ?: "–", tr("Latest", "الأحدث"), unit = tr("kg", "كجم"))
+            StatValue(target?.let(::fmtKg) ?: "–", tr("Target", "الهدف"), unit = tr("kg", "كجم"))
+            StatValue(bodyFat?.let { "%.1f".format(it) } ?: "–", tr("Body fat est.", "الدهون التقديرية"), unit = "%")
         }
         val raw = w?.raw.orEmpty().map { ChartPoint(it.epochDay, it.weightKg) }
         val trend = w?.trend.orEmpty().map { ChartPoint(it.epochDay, it.trendKg) }
@@ -329,9 +336,9 @@ fun WeightCard(w: WeightSeries?, target: Double?, bodyFat: Double?, onLog: () ->
                 listOf(ChartSeries(raw.takeLast(90), Fit.colors.muted, showDots = true, width = 1.dp), ChartSeries(trend.takeLast(90), Fit.colors.accent, showDots = false, fill = true)),
                 height = 160.dp, modifier = Modifier.padding(top = 8.dp),
             )
-            Text("Dots are daily weigh-ins; the line is the smoothed trend that targets adjust from.", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+            Text(tr("Dots are daily weigh-ins; the line is the smoothed trend that targets adjust from.", "النقاط هي أوزانك اليومية، والخط هو الاتجاه المُنعَّم الذي تُعدَّل الأهداف بناءً عليه."), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
         }
-        if (bodyFat != null) Text("Body fat uses the US Navy tape formula from your neck, waist (and hip) measurements: an estimate, typically ±3–4 %.", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+        if (bodyFat != null) Text(tr("Body fat uses the US Navy tape formula from your neck, waist (and hip) measurements: an estimate, typically ±3–4 %.", "نسبة الدهون محسوبة بمعادلة البحرية الأمريكية من قياسات الرقبة والخصر (والورك): قيمة تقديرية، بهامش خطأ ±3–4% عادةً."), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
     }
 }
 
@@ -341,15 +348,15 @@ fun WeightDialog(current: Double?, onDismiss: () -> Unit, onSave: (Double) -> Un
     val d = v.toDecimal()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Today's weight") },
+        title = { Text(tr("Today's weight", "وزن اليوم")) },
         text = {
             Column {
-                NumberField(v, { v = it }, "Weight", suffix = "kg", isError = d != null && d !in 30.0..300.0)
-                Text("Weigh in the morning after the toilet, before eating, for the most comparable numbers.", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 6.dp))
+                NumberField(v, { v = it }, tr("Weight", "الوزن"), suffix = tr("kg", "كجم"), isError = d != null && d !in 30.0..300.0)
+                Text(tr("Weigh in the morning after the toilet, before eating, for the most comparable numbers.", "زِن نفسك صباحًا بعد دخول الحمّام وقبل الأكل لتحصل على أرقام قابلة للمقارنة."), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 6.dp))
             }
         },
-        confirmButton = { TextButton(enabled = d != null && d in 30.0..300.0, onClick = { onSave(d!!) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(enabled = d != null && d in 30.0..300.0, onClick = { onSave(d!!) }) { Text(tr("Save", "حفظ")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "إلغاء")) } },
     )
 }
 
@@ -369,7 +376,7 @@ private fun AdherenceGrid(days: List<AdherenceDay>) {
                 }
             }
         }
-        Text("Green: calories and protein on target · amber: one of them · grey: not logged", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+        Text(tr("Green: calories and protein on target · amber: one of them · grey: not logged", "أخضر: السعرات والبروتين ضمن الهدف · برتقالي: أحدهما فقط · رمادي: غير مسجّل"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
     }
 }
 
@@ -386,7 +393,7 @@ private fun TrendRow(t: ExerciseTrendRow, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(t.name, style = MaterialTheme.typography.titleSmall)
-                Text("${t.sessions} sessions" + (t.lastSummary?.let { " · last: $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                Text(tr("${t.sessions} sessions", "${t.sessions} جلسة") + (t.lastSummary?.let { tr(" · last: $it", " · الأخيرة: $it") } ?: ""), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
             }
             Pill(t.trend.status.label + (t.trend.changePercent?.let { " ${signed(it)}%" } ?: ""), color)
         }
@@ -408,14 +415,14 @@ fun MeasurementsScreen(nav: NavController, vm: MeasurementsViewModel = hiltViewM
     val field by vm.field.collectAsStateWithLifecycle()
     val bodyFat by vm.bodyFat.collectAsStateWithLifecycle()
     Scaffold(
-        topBar = { ScreenTopBar("Body measurements", onBack = { nav.popBackStack() }) },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { nav.navigate(R0.measurementEdit()) }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("New check-in") }) },
+        topBar = { ScreenTopBar(tr("Body measurements", "قياسات الجسم"), onBack = { nav.popBackStack() }) },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { nav.navigate(R0.measurementEdit()) }, icon = { Icon(Icons.Default.Add, null) }, text = { Text(tr("New check-in", "تسجيل جديد")) }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         val l = list ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
         if (l.isEmpty()) {
-            EmptyState("No measurements yet", "Measure once a week, same time of day, relaxed, tape level and snug but not tight.", Modifier.padding(pad)) {
-                Button(onClick = { nav.navigate(R0.measurementEdit()) }) { Text("Add first check-in") }
+            EmptyState(tr("No measurements yet", "لا توجد قياسات بعد"), tr("Measure once a week, same time of day, relaxed, tape level and snug but not tight.", "قِس مرة أسبوعيًا في نفس الوقت، وأنت مسترخٍ، والشريط مستوٍ وملاصق دون شدّ."), Modifier.padding(pad)) {
+                Button(onClick = { nav.navigate(R0.measurementEdit()) }) { Text(tr("Add first check-in", "أضف أول تسجيل")) }
             }
             return@Scaffold
         }
@@ -431,15 +438,15 @@ fun MeasurementsScreen(nav: NavController, vm: MeasurementsViewModel = hiltViewM
                     Text(field.label, style = MaterialTheme.typography.titleSmall)
                     if (pts.isNotEmpty()) {
                         val change = pts.last().y - pts.first().y
-                        Text("${fmtKg(pts.last().y)} ${field.unit} · ${signed(change)} ${field.unit} since ${fmtDay(pts.first().x)}", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                        Text(tr("${fmtKg(pts.last().y)} ${field.unit} · ${signed(change)} ${field.unit} since ${fmtDay(pts.first().x)}", "${fmtKg(pts.last().y)} ${field.unit} · ${signed(change)} ${field.unit} منذ ${fmtDay(pts.first().x)}"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                     }
                     LineChart(listOf(ChartSeries(pts, Fit.colors.accent, fill = true)), height = 170.dp, modifier = Modifier.padding(top = 8.dp))
                 }
             }
             bodyFat?.let { bf ->
-                item { InfoNote("Estimated body fat ${"%.1f".format(bf)} % (US Navy tape method). Use it for the trend, not as an exact number.") }
+                item { InfoNote(tr("Estimated body fat ${"%.1f".format(bf)} % (US Navy tape method). Use it for the trend, not as an exact number.", "نسبة الدهون التقديرية ${"%.1f".format(bf)}% (طريقة البحرية الأمريكية). استخدمها لمتابعة الاتجاه، لا كرقم دقيق.")) }
             }
-            item { SectionHeader("Check-ins") }
+            item { SectionHeader(tr("Check-ins", "التسجيلات")) }
             items(l, key = { it.id }) { m ->
                 FitCard(onClick = { nav.navigate(R0.measurementEdit(m.id)) }) {
                     Text(fmtDay(m.epochDay, "EEE d MMM yyyy"), style = MaterialTheme.typography.titleSmall)
@@ -503,31 +510,31 @@ fun MeasurementEditScreen(nav: NavController, vm: MeasurementEditViewModel = hil
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
         topBar = {
-            ScreenTopBar(if (vm.id == null) "New check-in" else "Edit check-in", onBack = { nav.popBackStack() }) {
-                if (vm.id != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete") }
+            ScreenTopBar(if (vm.id == null) tr("New check-in", "تسجيل جديد") else tr("Edit check-in", "تعديل التسجيل"), onBack = { nav.popBackStack() }) {
+                if (vm.id != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, tr("Delete", "حذف")) }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { day-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Earlier") }
+                IconButton(onClick = { day-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Earlier", "الأقدم")) }
                 Text(fmtDay(day, "EEEE d MMM yyyy"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = { day++ }, enabled = day < vm.today) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Later") }
+                IconButton(onClick = { day++ }, enabled = day < vm.today) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Later", "الأحدث")) }
             }
-            InfoNote("Fill in what you measured; everything is optional. Measure arms flexed at the widest point, waist at the navel, chest and shoulders at the widest point with arms relaxed.")
+            InfoNote(tr("Fill in what you measured; everything is optional. Measure arms flexed at the widest point, waist at the navel, chest and shoulders at the widest point with arms relaxed.", "املأ ما قِسته فقط، فكل الحقول اختيارية. قِس الذراع وهي مشدودة عند أعرض نقطة، والخصر عند السرّة، والصدر والأكتاف عند أعرض نقطة والذراعان مسترخيتان."))
             MeasureField.entries.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { f ->
                         val prev = previous?.let { f.get(it) }
                         NumberField(
                             values.value[f].orEmpty(), { v -> values.value = values.value + (f to v) }, f.label, suffix = f.unit,
-                            supporting = prev?.let { "Last: ${fmtKg(it)}" }, modifier = Modifier.weight(1f),
+                            supporting = prev?.let { tr("Last: ${fmtKg(it)}", "السابق: ${fmtKg(it)}") }, modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
-            OutlinedTextField(notes, { notes = it.take(300) }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(notes, { notes = it.take(300) }, label = { Text(tr("Notes", "ملاحظات")) }, modifier = Modifier.fillMaxWidth())
             Button(
                 onClick = {
                     val base = loaded ?: BodyMeasurementEntity(profileId = "", epochDay = day)
@@ -542,10 +549,10 @@ fun MeasurementEditScreen(nav: NavController, vm: MeasurementEditViewModel = hil
                 },
                 enabled = parsed.values.any { it != null },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Save") }
+            ) { Text(tr("Save", "حفظ")) }
         }
     }
-    if (confirmDelete) ConfirmDialog("Delete this check-in?", "Weight entries already logged from it stay in your weight history.", "Delete", { vm.delete { nav.popBackStack() } }, { confirmDelete = false }, destructive = true)
+    if (confirmDelete) ConfirmDialog(tr("Delete this check-in?", "حذف هذا التسجيل؟"), tr("Weight entries already logged from it stay in your weight history.", "قيود الوزن المسجّلة منه تبقى في سجلّ وزنك."), tr("Delete", "حذف"), { vm.delete { nav.popBackStack() } }, { confirmDelete = false }, destructive = true)
 }
 
 // ───────────────────────────── Strength ─────────────────────────────
@@ -573,20 +580,20 @@ fun StrengthScreen(nav: NavController, vm: StrengthViewModel = hiltViewModel()) 
     val trends by vm.trends.collectAsStateWithLifecycle()
     val volume by vm.volume.collectAsStateWithLifecycle()
     val records by vm.records.collectAsStateWithLifecycle()
-    Scaffold(topBar = { ScreenTopBar("Strength analytics", onBack = { nav.popBackStack() }) }, containerColor = MaterialTheme.colorScheme.background) { pad ->
+    Scaffold(topBar = { ScreenTopBar(tr("Strength analytics", "تحليلات القوة"), onBack = { nav.popBackStack() }) }, containerColor = MaterialTheme.colorScheme.background) { pad ->
         val t = trends ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (t.isEmpty()) item { EmptyState("No strength data yet", "Finish a workout and your lifts, estimated 1RMs and records appear here.") }
+            if (t.isEmpty()) item { EmptyState(tr("No strength data yet", "لا توجد بيانات قوة بعد"), tr("Finish a workout and your lifts, estimated 1RMs and records appear here.", "أنهِ تمرينًا وستظهر هنا أوزانك، والحد الأقصى التقديري (1RM)، وأرقامك القياسية.")) }
             if (volume.isNotEmpty()) {
                 item {
                     FitCard {
-                        Text("Weekly hard sets per muscle (last 7 days)", style = MaterialTheme.typography.titleSmall)
-                        Text("Secondary muscles count as half a set. Ranges are evidence-based starting points for your level.", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                        Text(tr("Weekly hard sets per muscle (last 7 days)", "المجموعات الفعّالة أسبوعيًا لكل عضلة (آخر 7 أيام)"), style = MaterialTheme.typography.titleSmall)
+                        Text(tr("Secondary muscles count as half a set. Ranges are evidence-based starting points for your level.", "العضلات الثانوية تُحسب نصف مجموعة. النطاقات نقاط بداية مبنية على الأدلة لمستواك."), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                         volume.forEach { v ->
                             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(v.muscle.label, Modifier.width(96.dp), style = MaterialTheme.typography.bodySmall)
                                 val frac = (v.hardSets / v.maxRecommended.coerceAtLeast(1)).toFloat().coerceIn(0f, 1.2f) / 1.2f
-                                val color = when (v.status) { "On target" -> Fit.colors.good; "Below target" -> Fit.colors.warn; else -> Fit.colors.carbs }
+                                val color = when (v.status) { tr("On target", "ضمن الهدف") -> Fit.colors.good; tr("Below target", "أقل من الهدف") -> Fit.colors.warn; else -> Fit.colors.carbs }
                                 Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                                     Box(Modifier.fillMaxWidth(frac).height(10.dp).clip(CircleShape).background(color))
                                 }
@@ -597,12 +604,12 @@ fun StrengthScreen(nav: NavController, vm: StrengthViewModel = hiltViewModel()) 
                 }
             }
             if (t.isNotEmpty()) {
-                item { SectionHeader("Exercises") }
-                item { InfoNote("A plateau is only flagged after at least four sessions over three weeks without progress. One bad day is never treated as a stall.") }
+                item { SectionHeader(tr("Exercises", "التمارين")) }
+                item { InfoNote(tr("A plateau is only flagged after at least four sessions over three weeks without progress. One bad day is never treated as a stall.", "لا يُعتبر التمرين متوقّفًا إلا بعد أربع جلسات على الأقل خلال ثلاثة أسابيع دون تقدّم. يوم سيئ واحد لا يُعدّ ثباتًا أبدًا.")) }
                 items(t, key = { it.exerciseId }) { row -> TrendRow(row) { nav.navigate(R0.strengthExercise(row.exerciseId)) } }
             }
             if (records.isNotEmpty()) {
-                item { SectionHeader("Recent personal records") }
+                item { SectionHeader(tr("Recent personal records", "أحدث الأرقام القياسية")) }
                 items(records.take(15), key = { it.id }) { r -> RecordRow(r) }
             }
         }
@@ -616,7 +623,7 @@ private fun RecordRow(r: PersonalRecordEntity) {
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(r.exerciseNameSnapshot, style = MaterialTheme.typography.bodyMedium)
-            Text("${r.type.label}: ${fmtKg(r.value)} (${fmtKg(r.weightKg)} kg × ${r.reps})", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+            Text(tr("${r.type.label}: ${fmtKg(r.value)} (${fmtKg(r.weightKg)} kg × ${r.reps})", "${r.type.label}: ${fmtKg(r.value)} (${fmtKg(r.weightKg)} كجم × ${r.reps})"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
         }
         Text(fmtDay(r.epochDay, "d MMM"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
     }
@@ -641,52 +648,52 @@ fun ExerciseStrengthScreen(nav: NavController, vm: ExerciseStrengthViewModel = h
     val records by vm.records.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            ScreenTopBar(name ?: records.firstOrNull()?.exerciseNameSnapshot ?: "Exercise", onBack = { nav.popBackStack() }) {
-                if (name != null) TextButton(onClick = { nav.navigate(R0.exercise(vm.id)) }) { Text("Technique") }
+            ScreenTopBar(name ?: records.firstOrNull()?.exerciseNameSnapshot ?: tr("Exercise", "التمرين"), onBack = { nav.popBackStack() }) {
+                if (name != null) TextButton(onClick = { nav.navigate(R0.exercise(vm.id)) }) { Text(tr("Technique", "الأداء")) }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         val hist = h ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
-        if (hist.points.isEmpty()) { EmptyState("No sessions yet", "Log this exercise in a workout to see its progress.", Modifier.padding(pad)); return@Scaffold }
+        if (hist.points.isEmpty()) { EmptyState(tr("No sessions yet", "لا توجد جلسات بعد"), tr("Log this exercise in a workout to see its progress.", "سجّل هذا التمرين في جلسة لترى تقدّمه."), Modifier.padding(pad)); return@Scaffold }
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 FitCard {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        StatValue(fmtKg(hist.bestE1rm), "Best est. 1RM", unit = "kg")
-                        StatValue(fmtKg(hist.heaviest), "Heaviest", unit = "kg")
-                        StatValue("${hist.maxReps}", "Max reps")
+                        StatValue(fmtKg(hist.bestE1rm), tr("Best est. 1RM", "أفضل 1RM تقديري"), unit = tr("kg", "كجم"))
+                        StatValue(fmtKg(hist.heaviest), tr("Heaviest", "الأثقل"), unit = tr("kg", "كجم"))
+                        StatValue("${hist.maxReps}", tr("Max reps", "أقصى تكرارات"))
                     }
                     Text(
                         "${hist.trend.status.label}: ${hist.trend.explanation}",
                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp),
                     )
-                    Text("Total volume ${fmtKg(hist.totalVolume)} kg over ${hist.points.size} sessions", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                    Text(tr("Total volume ${fmtKg(hist.totalVolume)} kg over ${hist.points.size} sessions", "إجمالي الحجم ${fmtKg(hist.totalVolume)} كجم خلال ${hist.points.size} جلسة"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                 }
             }
             item {
                 FitCard {
-                    Text("Estimated 1RM", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Estimated 1RM", "1RM التقديري"), style = MaterialTheme.typography.titleSmall)
                     LineChart(listOf(ChartSeries(hist.points.map { ChartPoint(it.epochDay, it.bestE1rm) }, Fit.colors.accent, fill = true)), height = 170.dp)
-                    Text("Estimated from your best set each session (Epley/Brzycki, adjusted for reps in reserve). You never need to test a true max.", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                    Text(tr("Estimated from your best set each session (Epley/Brzycki, adjusted for reps in reserve). You never need to test a true max.", "يُقدَّر من أفضل مجموعة في كل جلسة (Epley/Brzycki، مع احتساب التكرارات المتبقية). لا تحتاج أبدًا لاختبار حدّك الأقصى الفعلي."), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                 }
             }
             item {
                 FitCard {
-                    Text("Session volume (sets × reps × kg)", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Session volume (sets × reps × kg)", "حجم الجلسة (مجموعات × تكرارات × كجم)"), style = MaterialTheme.typography.titleSmall)
                     BarChart(hist.points.takeLast(12).map { BarValue(fmtDay(it.epochDay, "d/M"), it.volumeKg) }, height = 130.dp)
                 }
             }
             if (records.isNotEmpty()) {
-                item { SectionHeader("Personal records") }
+                item { SectionHeader(tr("Personal records", "الأرقام القياسية")) }
                 items(records, key = { it.id }) { RecordRow(it) }
             }
-            item { SectionHeader("Sessions") }
+            item { SectionHeader(tr("Sessions", "الجلسات")) }
             items(hist.points.reversed(), key = { it.epochDay.toString() + it.volumeKg }) { p ->
                 FitCard(padding = PaddingValues(12.dp)) {
                     Text(fmtDay(p.epochDay, "EEE d MMM yyyy"), style = MaterialTheme.typography.titleSmall)
                     Text(p.sets.joinToString(", ") { "${fmtKg(it.weightKg)}×${it.reps}" + (it.rir?.let { r -> " @$r" } ?: "") }, style = MaterialTheme.typography.bodySmall)
-                    Text("Best e1RM ${fmtKg(p.bestE1rm)} kg · volume ${fmtKg(p.volumeKg)} kg", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                    Text(tr("Best e1RM ${fmtKg(p.bestE1rm)} kg · volume ${fmtKg(p.volumeKg)} kg", "أفضل 1RM ${fmtKg(p.bestE1rm)} كجم · الحجم ${fmtKg(p.volumeKg)} كجم"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                 }
             }
         }
@@ -715,12 +722,12 @@ class TimelineViewModel @Inject constructor(body: BodyService, analytics: Analyt
 fun TimelineScreen(nav: NavController, vm: TimelineViewModel = hiltViewModel()) {
     val items by vm.items.collectAsStateWithLifecycle()
     val achieved by vm.achieved.collectAsStateWithLifecycle()
-    Scaffold(topBar = { ScreenTopBar("Transformation timeline", onBack = { nav.popBackStack() }) }, containerColor = MaterialTheme.colorScheme.background) { pad ->
+    Scaffold(topBar = { ScreenTopBar(tr("Transformation timeline", "رحلة التحوّل"), onBack = { nav.popBackStack() }) }, containerColor = MaterialTheme.colorScheme.background) { pad ->
         val list = items ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val upcoming = MilestoneType.entries.filter { it !in achieved }
             if (upcoming.isNotEmpty()) {
-                item { SectionHeader("Next milestones") }
+                item { SectionHeader(tr("Next milestones", "الإنجازات القادمة")) }
                 item {
                     FitCard {
                         upcoming.take(3).forEach { m ->
@@ -736,8 +743,8 @@ fun TimelineScreen(nav: NavController, vm: TimelineViewModel = hiltViewModel()) 
                     }
                 }
             }
-            item { SectionHeader("Your journey") }
-            if (list.isEmpty()) item { EmptyState("Your timeline starts with your first workout", "Milestones, photo check-ins and measurements will appear here.") }
+            item { SectionHeader(tr("Your journey", "رحلتك")) }
+            if (list.isEmpty()) item { EmptyState(tr("Your timeline starts with your first workout", "تبدأ رحلتك مع أول تمرين"), tr("Milestones, photo check-ins and measurements will appear here.", "ستظهر هنا الإنجازات وتسجيلات الصور والقياسات.")) }
             items(list, key = { it::class.simpleName + it.epochDay + it.hashCode() }) { it ->
                 Row {
                     Column(Modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -756,11 +763,11 @@ fun TimelineScreen(nav: NavController, vm: TimelineViewModel = hiltViewModel()) 
                             }
                         }
                         is TimelineItem.Photos -> FitCard(Modifier.weight(1f), onClick = { nav.navigate(R0.compare(b = it.set.epochDay)) }) {
-                            Text("Photo check-in", style = MaterialTheme.typography.titleSmall)
-                            Text(it.set.photos.keys.joinToString { p -> p.label } + (it.set.weightKg?.let { w -> " · ${fmtKg(w)} kg" } ?: ""), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                            Text(tr("Photo check-in", "تسجيل صور"), style = MaterialTheme.typography.titleSmall)
+                            Text(it.set.photos.keys.joinToString { p -> p.label } + (it.set.weightKg?.let { w -> tr(" · ${fmtKg(w)} kg", " · ${fmtKg(w)} كجم") } ?: ""), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                         }
                         is TimelineItem.Measure -> FitCard(Modifier.weight(1f), onClick = { nav.navigate(R0.measurementEdit(it.m.id)) }) {
-                            Text("Measurements", style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Measurements", "القياسات"), style = MaterialTheme.typography.titleSmall)
                             Text(MeasureField.entries.mapNotNull { f -> f.get(it.m)?.let { v -> "${f.label} ${fmtKg(v)}" } }.take(4).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                         }
                     }
@@ -793,12 +800,12 @@ class RecoveryViewModel @Inject constructor(
     val healthAvailable = daily.healthAvailability() == HealthAvailability.AVAILABLE
 
     fun save(sleep: Double?, energy: Int?, soreness: Int?, feeling: Int?, notes: String) = launchSafe {
-        daily.saveRecovery(today, sleep, energy, soreness, feeling, notes); say("Check-in saved")
+        daily.saveRecovery(today, sleep, energy, soreness, feeling, notes); say(tr("Check-in saved", "حُفظ التسجيل"))
     }
-    fun setSteps(steps: Int?) = launchSafe { daily.setSteps(today, steps); say("Steps saved") }
+    fun setSteps(steps: Int?) = launchSafe { daily.setSteps(today, steps); say(tr("Steps saved", "حُفظت الخطوات")) }
     fun sync() = launchSafe(showBusy = true) {
         val r = daily.syncHealth(7)
-        say(if (r.days == 0 && r.stepsDays == 0 && r.sleepDays == 0) "Nothing imported. Check Health Connect settings." else "Imported steps for ${r.stepsDays} days, sleep for ${r.sleepDays}, ${r.weights} weigh-ins")
+        say(if (r.days == 0 && r.stepsDays == 0 && r.sleepDays == 0) tr("Nothing imported. Check Health Connect settings.", "لم يُستورد شيء. راجع إعدادات Health Connect.") else tr("Imported steps for ${r.stepsDays} days, sleep for ${r.sleepDays}, ${r.weights} weigh-ins", "استُوردت الخطوات لـ${r.stepsDays} يوم، والنوم لـ${r.sleepDays}، و${r.weights} قراءة وزن"))
     }
 }
 
@@ -826,7 +833,7 @@ fun RecoveryScreen(nav: NavController, vm: RecoveryViewModel = hiltViewModel()) 
 
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
-        topBar = { ScreenTopBar("Recovery", onBack = { nav.popBackStack() }) },
+        topBar = { ScreenTopBar(tr("Recovery", "التعافي"), onBack = { nav.popBackStack() }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         val st = s ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
@@ -834,7 +841,7 @@ fun RecoveryScreen(nav: NavController, vm: RecoveryViewModel = hiltViewModel()) 
             item {
                 FitCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatValue(st.advice.score?.toString() ?: "–", "Readiness", color = Fit.colors.accent)
+                        StatValue(st.advice.score?.toString() ?: "–", tr("Readiness", "الجاهزية"), color = Fit.colors.accent)
                         Spacer(Modifier.width(16.dp))
                         Text(st.advice.label, style = MaterialTheme.typography.titleMedium)
                     }
@@ -844,42 +851,42 @@ fun RecoveryScreen(nav: NavController, vm: RecoveryViewModel = hiltViewModel()) 
             }
             item {
                 FitCard {
-                    Text("Today's check-in", style = MaterialTheme.typography.titleSmall)
-                    NumberField(sleep, { sleep = it }, "Sleep last night", suffix = "h", modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                    Text("Energy", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                    ScaleSelector(energy, { energy = it }, "Exhausted" to "Full of energy")
-                    Text("Muscle soreness", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                    ScaleSelector(soreness, { soreness = it }, "None" to "Very sore")
-                    Text("How recovered do you feel?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                    ScaleSelector(feeling, { feeling = it }, "Not at all" to "Fully")
-                    OutlinedTextField(notes, { notes = it.take(300) }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    Text(tr("Today's check-in", "تسجيل اليوم"), style = MaterialTheme.typography.titleSmall)
+                    NumberField(sleep, { sleep = it }, tr("Sleep last night", "نوم الليلة الماضية"), suffix = "h", modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                    Text(tr("Energy", "الطاقة"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                    ScaleSelector(energy, { energy = it }, tr("Exhausted", "منهك") to tr("Full of energy", "مليء بالطاقة"))
+                    Text(tr("Muscle soreness", "ألم العضلات"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                    ScaleSelector(soreness, { soreness = it }, tr("None", "لا يوجد") to tr("Very sore", "ألم شديد"))
+                    Text(tr("How recovered do you feel?", "إلى أي مدى تشعر بالتعافي؟"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                    ScaleSelector(feeling, { feeling = it }, tr("Not at all", "إطلاقًا") to tr("Fully", "تمامًا"))
+                    OutlinedTextField(notes, { notes = it.take(300) }, label = { Text(tr("Notes", "ملاحظات")) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     Button(
                         onClick = { vm.save(sleep.toDecimal()?.coerceIn(0.0, 16.0), energy, soreness, feeling, notes.trim()) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    ) { Text("Save check-in") }
+                    ) { Text(tr("Save check-in", "احفظ التسجيل")) }
                 }
             }
             item {
                 FitCard {
-                    Text("Daily steps", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Daily steps", "الخطوات اليومية"), style = MaterialTheme.typography.titleSmall)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumberField(steps, { steps = it }, "Steps today", decimal = false, modifier = Modifier.weight(1f))
-                        OutlinedButton(onClick = { vm.setSteps(steps.toIntOrNull()) }) { Text("Save") }
+                        NumberField(steps, { steps = it }, tr("Steps today", "خطوات اليوم"), decimal = false, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = { vm.setSteps(steps.toIntOrNull()) }) { Text(tr("Save", "حفظ")) }
                     }
-                    st.activity?.let { Text("Source: ${if (it.source == "health_connect") "Health Connect" else "manual"}", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted) }
+                    st.activity?.let { Text(tr("Source: ${if (it.source == "health_connect") "Health Connect" else "manual"}", "المصدر: ${if (it.source == "health_connect") "Health Connect" else "يدوي"}"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted) }
                     if (vm.healthAvailable) {
-                        TextButton(onClick = vm::sync, enabled = !busy) { Text("Import from Health Connect") }
+                        TextButton(onClick = vm::sync, enabled = !busy) { Text(tr("Import from Health Connect", "استيراد من Health Connect")) }
                     } else {
-                        TextButton(onClick = { nav.navigate(R0.SET_HEALTH) }) { Text("Health Connect setup") }
+                        TextButton(onClick = { nav.navigate(R0.SET_HEALTH) }) { Text(tr("Health Connect setup", "إعداد Health Connect")) }
                     }
                 }
             }
             val sleepPts = st.history.mapNotNull { r -> r.sleepHours?.let { ChartPoint(r.epochDay, it) } }.sortedBy { it.x }
             item {
                 FitCard {
-                    Text("Sleep · 4 weeks", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Sleep · 4 weeks", "النوم · 4 أسابيع"), style = MaterialTheme.typography.titleSmall)
                     LineChart(listOf(ChartSeries(sleepPts, Fit.colors.water, fill = true)), height = 140.dp, yFormat = { "%.1f h".format(it) })
-                    if (sleepPts.isNotEmpty()) Text("Average ${"%.1f".format(sleepPts.map { it.y }.average())} h. 7–9 h supports muscle recovery.", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                    if (sleepPts.isNotEmpty()) Text(tr("Average ${"%.1f".format(sleepPts.map { it.y }.average())} h. 7–9 h supports muscle recovery.", "المتوسط ${"%.1f".format(sleepPts.map { it.y }.average())} ساعة. النوم 7–9 ساعات يدعم تعافي العضلات."), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                 }
             }
         }

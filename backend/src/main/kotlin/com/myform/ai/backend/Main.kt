@@ -7,6 +7,7 @@ import com.myform.ai.domain.api.ProgramResponse
 import com.myform.ai.domain.api.PhotoEstimateRequest
 import com.myform.ai.domain.api.PhotoEstimateResponse
 import com.myform.ai.domain.api.ErrorResponse
+import com.myform.ai.domain.api.VideoSearchResponse
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.errors.AnthropicServiceException
 import com.anthropic.errors.RateLimitException
@@ -39,6 +40,7 @@ private val log = LoggerFactory.getLogger("MyFormBackend")
  *  PORT               – default 8080
  *  CLAUDE_MODEL       – default claude-opus-5-5
  *  REQUESTS_PER_HOUR  – per device token, default 120
+ *  YOUTUBE_API_KEY    – optional; enables exercise video search (YouTube Data API v3)
  */
 fun main() {
     val tokens = System.getenv("DEVICE_TOKENS").orEmpty().split(',').map { it.trim() }.filter { it.length >= 24 }.toSet()
@@ -50,7 +52,9 @@ fun main() {
     val engine = AnthropicCoachEngine(AnthropicOkHttpClient.fromEnv(), model)
     val limit = System.getenv("REQUESTS_PER_HOUR")?.toIntOrNull() ?: 120
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
-    embeddedServer(Netty, port = port, host = "0.0.0.0") { module(engine, tokens, RateLimiter(limit)) }.start(wait = true)
+    val videos = System.getenv("YOUTUBE_API_KEY")?.takeIf { it.isNotBlank() }?.let { YouTubeSearcher(it) }
+    if (videos == null) log.warn("YOUTUBE_API_KEY is not set: /v1/videos/search will answer 503.")
+    embeddedServer(Netty, port = port, host = "0.0.0.0") { module(engine, tokens, RateLimiter(limit), videos) }.start(wait = true)
 }
 
 class RateLimiter(private val perHour: Int, private val clock: () -> Long = System::currentTimeMillis) {
@@ -69,13 +73,17 @@ class RateLimiter(private val perHour: Int, private val clock: () -> Long = Syst
 
 const val MAX_IMAGE_BASE64_CHARS = 8_000_000 // ≈ 6 MB image
 
-fun Application.module(engine: CoachEngine, deviceTokens: Set<String>, limiter: RateLimiter) {
+fun Application.module(engine: CoachEngine, deviceTokens: Set<String>, limiter: RateLimiter, videos: VideoSearcher? = null) {
     install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }) }
     install(StatusPages) {
         exception<SerializationException> { call, e -> call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", e.message ?: "Malformed JSON")) }
         exception<io.ktor.server.plugins.BadRequestException> { call, e -> call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", e.message ?: "Malformed request")) }
         exception<RefusedException> { call, e -> call.respond(HttpStatusCode.UnprocessableEntity, ErrorResponse("refused", e.message ?: "Refused")) }
         exception<InvalidModelOutputException> { call, e -> call.respond(HttpStatusCode.BadGateway, ErrorResponse("invalid_output", e.message ?: "Invalid model output")) }
+        exception<VideoSearchUnavailableException> { call, e ->
+            log.warn("Video search failed: {}", e.message)
+            call.respond(HttpStatusCode.BadGateway, ErrorResponse("upstream_error", "Video search is unavailable right now."))
+        }
         exception<RateLimitException> { call, _ -> call.respond(HttpStatusCode.TooManyRequests, ErrorResponse("upstream_rate_limited", "The AI service is busy. Try again in a minute.")) }
         exception<AnthropicServiceException> { call, e ->
             log.warn("Upstream error {}", e.statusCode())
@@ -104,7 +112,21 @@ fun Application.module(engine: CoachEngine, deviceTokens: Set<String>, limiter: 
     }
 
     routing {
-        get("/health") { call.respond(mapOf("status" to "ok", "model" to engine.model)) }
+        get("/health") { call.respond(mapOf("status" to "ok", "model" to engine.model, "videos" to (videos != null).toString())) }
+
+        get("/v1/videos/search") {
+            if (!call.authorized()) return@get
+            val q = call.request.queryParameters["q"].orEmpty().trim()
+            if (q.isEmpty() || q.length > 120) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", "Query must be 1–120 characters"))
+                return@get
+            }
+            if (videos == null) {
+                call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("not_configured", "YOUTUBE_API_KEY is not set on the server"))
+                return@get
+            }
+            call.respond(VideoSearchResponse(videos.search(q)))
+        }
 
         post("/v1/coach/chat") {
             if (!call.authorized()) return@post

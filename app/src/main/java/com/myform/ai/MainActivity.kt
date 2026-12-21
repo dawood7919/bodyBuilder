@@ -1,6 +1,8 @@
 package com.myform.ai
 
+import android.content.Context
 import android.content.Intent
+import com.myform.ai.data.prefs.LocaleStore
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -24,6 +26,10 @@ class MainActivity : ComponentActivity() {
     /** Destination requested by a notification tap; consumed by the navigation host. */
     val pendingDestination = mutableStateOf<String?>(null)
     private var ready = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleStore.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()

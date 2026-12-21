@@ -1,5 +1,6 @@
 package com.myform.ai.domain.training
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.domain.model.Experience
 import com.myform.ai.domain.model.TrainingLocation
 import kotlinx.serialization.Serializable
@@ -65,7 +66,7 @@ object ProgramGenerator {
         val rir = if (experience == Experience.BEGINNER) 2 else 1
         val days = listOf(
             DayTemplate(
-                "Upper Body A", "Chest, back, shoulders, arms – horizontal emphasis", 1,
+                tr("Upper Body A", "الجزء العلوي A"), tr("Chest, back, shoulders, arms – horizontal emphasis", "الصدر، الظهر، الأكتاف، الذراعان – تركيز أفقي"), 1,
                 listOf(
                     SlotTemplate("Barbell_Bench_Press_-_Medium_Grip", c, 6, 10, 150, rir + 1),
                     SlotTemplate("Seated_Cable_Rows", c, 8, 12, 120, rir),
@@ -77,7 +78,7 @@ object ProgramGenerator {
                 ),
             ),
             DayTemplate(
-                "Lower Body A", "Quad-dominant squat pattern, hamstrings, calves, core", 2,
+                tr("Lower Body A", "الجزء السفلي A"), tr("Quad-dominant squat pattern, hamstrings, calves, core", "نمط السكوات مع تركيز على الفخذ الأمامي، الخلفيات، السمانة، والبطن"), 2,
                 listOf(
                     SlotTemplate("Barbell_Squat", c, 6, 10, 180, rir + 1),
                     SlotTemplate("Romanian_Deadlift", 3, 8, 10, 150, rir + 1),
@@ -88,7 +89,7 @@ object ProgramGenerator {
                 ),
             ),
             DayTemplate(
-                "Upper Body B", "Upper chest, back width, rear delts, arms – vertical emphasis", 4,
+                tr("Upper Body B", "الجزء العلوي B"), tr("Upper chest, back width, rear delts, arms – vertical emphasis", "أعلى الصدر، عرض الظهر، الكتف الخلفي، الذراعان – تركيز رأسي"), 4,
                 listOf(
                     SlotTemplate("Incline_Dumbbell_Press", c, 8, 12, 120, rir),
                     SlotTemplate("Close-Grip_Front_Lat_Pulldown", c, 8, 12, 120, rir),
@@ -101,7 +102,7 @@ object ProgramGenerator {
                 ),
             ),
             DayTemplate(
-                "Lower Body B", "Hip-dominant hinge and glutes, single-leg work, core", 5,
+                tr("Lower Body B", "الجزء السفلي B"), tr("Hip-dominant hinge and glutes, single-leg work, core", "حركات الورك والمؤخرة، تمارين الرجل الواحدة، والبطن"), 5,
                 listOf(
                     SlotTemplate("Barbell_Hip_Thrust", c, 8, 12, 120, rir),
                     SlotTemplate("Leg_Press", 3, 10, 12, 120, rir),
@@ -120,10 +121,10 @@ object ProgramGenerator {
             }
         }
         return ProgramTemplate(
-            name = "Upper / Lower – 4 days",
-            description = "Each muscle trained twice a week with moderate volume, double progression and 1–3 reps in reserve. " +
-                "Suited to natural lifters building an athletic, proportionate physique: extra shoulder, upper-chest and " +
-                "back-width work for a wider frame.",
+            name = tr("Upper / Lower – 4 days", "علوي / سفلي – 4 أيام"),
+            description = tr("Each muscle trained twice a week with moderate volume, double progression and 1–3 reps in reserve. ", "كل عضلة تُمرَّن مرتين أسبوعيًا بحجم معتدل، وتقدّم مزدوج (تكرارات ثم وزن)، مع 1–3 تكرارات في الاحتياط. ") +
+                tr("Suited to natural lifters building an athletic, proportionate physique: extra shoulder, upper-chest and ", "مناسب للرياضي الطبيعي الذي يبني جسمًا رياضيًا متناسقًا: تمارين إضافية للأكتاف وأعلى الصدر ") +
+                tr("back-width work for a wider frame.", "وعرض الظهر لإطار أعرض."),
             splitType = "UPPER_LOWER",
             weeks = 12,
             days = adapted,

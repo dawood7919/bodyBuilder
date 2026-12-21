@@ -1,5 +1,6 @@
 package com.myform.ai.ui.nutrition
 
+import com.myform.ai.domain.i18n.tr
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -174,11 +175,11 @@ class NutritionViewModel @Inject constructor(
     fun updatePortion(e: MealEntryEntity, grams: Double, meal: MealType) = launchSafe { nutrition.updatePortion(e.id, grams, meal) }
     fun copyYesterday(meal: MealType?) = launchSafe {
         val n = nutrition.copy(selected.value - 1, selected.value, meal)
-        say(if (n == 0) "Nothing logged ${if (meal != null) "for ${meal.label.lowercase()} " else ""}the day before" else "Copied $n item(s)")
+        say(if (n == 0) tr("Nothing logged ${if (meal != null) "for ${meal.label.lowercase()} " else ""}the day before", "لا يوجد ما سُجّل ${if (meal != null) "في ${meal.label} " else ""}في اليوم السابق") else tr("Copied $n item(s)", "نُسخ $n عنصر"))
     }
     fun saveAsMeal(name: String, meal: MealType) = launchSafe {
         val m = nutrition.saveMealFromDay(name, selected.value, meal)
-        say(if (m == null) "Nothing to save" else "Saved \"${m.name}\"")
+        say(if (m == null) tr("Nothing to save", "لا يوجد ما يُحفظ") else tr("Saved \"${m.name}\"", "حُفظت \"${m.name}\""))
     }
     fun setComplete(v: Boolean) = launchSafe { nutrition.setDayComplete(selected.value, v) }
     fun addWater(ml: Int) = launchSafe { daily.addWater(ml, selected.value) }
@@ -196,8 +197,8 @@ fun NutritionScreen(nav: NavController, vm: NutritionViewModel = hiltViewModel()
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
         topBar = {
-            ScreenTopBar("Nutrition") {
-                IconButton(onClick = { s?.let { nav.navigate(R0.mealPlan(it.day)) } }) { Icon(Icons.Default.RestaurantMenu, "Meal plan") }
+            ScreenTopBar(tr("Nutrition", "التغذية")) {
+                IconButton(onClick = { s?.let { nav.navigate(R0.mealPlan(it.day)) } }) { Icon(Icons.Default.RestaurantMenu, tr("Meal plan", "خطة الوجبات")) }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -206,12 +207,12 @@ fun NutritionScreen(nav: NavController, vm: NutritionViewModel = hiltViewModel()
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.shift(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous day") }
+                    IconButton(onClick = { vm.shift(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Previous day", "اليوم السابق")) }
                     Text(
-                        if (d.day == vm.today) "Today" else if (d.day == vm.today - 1) "Yesterday" else fmtDay(d.day),
+                        if (d.day == vm.today) tr("Today", "اليوم") else if (d.day == vm.today - 1) tr("Yesterday", "أمس") else fmtDay(d.day),
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).clickable { vm.goToday() },
                     )
-                    IconButton(onClick = { vm.shift(1) }, enabled = d.day < vm.today) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next day") }
+                    IconButton(onClick = { vm.shift(1) }, enabled = d.day < vm.today) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Next day", "اليوم التالي")) }
                 }
             }
             item { TargetCard(d) }
@@ -234,14 +235,14 @@ fun NutritionScreen(nav: NavController, vm: NutritionViewModel = hiltViewModel()
                 FitCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Day fully logged", style = MaterialTheme.typography.titleSmall)
-                            Text("Marking complete days tells the adaptive calorie check which days it can trust.", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                            Text(tr("Day fully logged", "سُجّل اليوم بالكامل"), style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Marking complete days tells the adaptive calorie check which days it can trust.", "تحديد الأيام المكتملة يُخبر حاسبة السعرات التكيّفية بالأيام التي يمكنها الاعتماد عليها."), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                         }
                         Switch(d.status?.markedComplete == true, vm::setComplete)
                     }
                 }
             }
-            item { OutlinedButton(onClick = { vm.copyYesterday(null) }, modifier = Modifier.fillMaxWidth()) { Text("Copy everything from the day before") } }
+            item { OutlinedButton(onClick = { vm.copyYesterday(null) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Copy everything from the day before", "انسخ كل شيء من اليوم السابق")) } }
         }
     }
 
@@ -252,10 +253,10 @@ fun NutritionScreen(nav: NavController, vm: NutritionViewModel = hiltViewModel()
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { savingMeal = null },
-            title = { Text("Save ${meal.label.lowercase()} as a meal") },
-            text = { OutlinedTextField(name, { name = it.take(50) }, label = { Text("Meal name") }, singleLine = true) },
-            confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { vm.saveAsMeal(name.trim(), meal); savingMeal = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { savingMeal = null }) { Text("Cancel") } },
+            title = { Text(tr("Save ${meal.label.lowercase()} as a meal", "احفظ ${meal.label} كوجبة")) },
+            text = { OutlinedTextField(name, { name = it.take(50) }, label = { Text(tr("Meal name", "اسم الوجبة")) }, singleLine = true) },
+            confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { vm.saveAsMeal(name.trim(), meal); savingMeal = null }) { Text(tr("Save", "حفظ")) } },
+            dismissButton = { TextButton(onClick = { savingMeal = null }) { Text(tr("Cancel", "إلغاء")) } },
         )
     }
 }
@@ -266,7 +267,7 @@ private fun TargetCard(d: NutritionDay) {
     val tot = d.totals
     FitCard {
         if (t == null) {
-            Text("No nutrition target yet. Complete your profile to get one.", color = Fit.colors.muted)
+            Text(tr("No nutrition target yet. Complete your profile to get one.", "لا يوجد هدف غذائي بعد. أكمل ملفك الشخصي للحصول عليه."), color = Fit.colors.muted)
             return@FitCard
         }
         val eaten = tot?.calories ?: 0.0
@@ -275,22 +276,22 @@ private fun TargetCard(d: NutritionDay) {
             ProgressRing(progress = (eaten / t.calories).toFloat(), size = 120.dp, color = if (left < -150) Fit.colors.warn else Fit.colors.accent) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(left.r0().removePrefix("-"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text(if (left >= 0) "kcal left" else "kcal over", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                    Text(if (left >= 0) tr("kcal left", "سعرة متبقية") else tr("kcal over", "سعرة زائدة"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                 }
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${eaten.r0()} / ${t.calories} kcal", style = MaterialTheme.typography.titleSmall)
-                MacroBar("Protein", tot?.proteinG ?: 0.0, t.proteinG, Fit.colors.protein)
-                MacroBar("Carbs", tot?.carbsG ?: 0.0, t.carbsG, Fit.colors.carbs)
-                MacroBar("Fat", tot?.fatG ?: 0.0, t.fatG, Fit.colors.fat)
+                Text(tr("${eaten.r0()} / ${t.calories} kcal", "${eaten.r0()} / ${t.calories} سعرة"), style = MaterialTheme.typography.titleSmall)
+                MacroBar(tr("Protein", "بروتين"), tot?.proteinG ?: 0.0, t.proteinG, Fit.colors.protein)
+                MacroBar(tr("Carbs", "كربوهيدرات"), tot?.carbsG ?: 0.0, t.carbsG, Fit.colors.carbs)
+                MacroBar(tr("Fat", "دهون"), tot?.fatG ?: 0.0, t.fatG, Fit.colors.fat)
             }
         }
         Text(
-            "Fiber ${(tot?.fiberG ?: 0.0).r0()} / ${t.fiberG} g · " + when (t.source) {
-                TargetSource.CALCULATED -> "Estimated target"
-                TargetSource.ADAPTIVE -> "Adjusted from your weight trend"
-                TargetSource.MANUAL -> "Your own target"
+            tr("Fiber ${(tot?.fiberG ?: 0.0).r0()} / ${t.fiberG} g · ", "ألياف ${(tot?.fiberG ?: 0.0).r0()} / ${t.fiberG} جم · ") + when (t.source) {
+                TargetSource.CALCULATED -> tr("Estimated target", "هدف تقديري")
+                TargetSource.ADAPTIVE -> tr("Adjusted from your weight trend", "معدَّل حسب اتجاه وزنك")
+                TargetSource.MANUAL -> tr("Your own target", "هدفك الخاص")
             },
             style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 8.dp),
         )
@@ -303,11 +304,11 @@ fun WaterCard(ml: Int, target: Int, onAdd: (Int) -> Unit, onUndo: () -> Unit) {
     FitCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Water", style = MaterialTheme.typography.titleSmall)
+                Text(tr("Water", "الماء"), style = MaterialTheme.typography.titleSmall)
                 Text("${"%.2f".format(ml / 1000.0)} / ${"%.1f".format(target / 1000.0)} L", style = MaterialTheme.typography.titleLarge, color = Fit.colors.water)
             }
-            TextButton(onClick = onUndo, enabled = ml > 0) { Text("Undo") }
-            OutlinedButton(onClick = { onAdd(250) }) { Text("+250 ml") }
+            TextButton(onClick = onUndo, enabled = ml > 0) { Text(tr("Undo", "تراجع")) }
+            OutlinedButton(onClick = { onAdd(250) }) { Text(tr("+250 ml", "+250 مل")) }
             Spacer(Modifier.width(6.dp))
             OutlinedButton(onClick = { onAdd(500) }) { Text("+500") }
         }
@@ -328,18 +329,18 @@ private fun MealCard(
             Column(Modifier.weight(1f)) {
                 Text(meal.label, style = MaterialTheme.typography.titleMedium)
                 if (list.isNotEmpty()) Text(
-                    "${list.sumOf { it.calories }.r0()} kcal · P ${list.sumOf { it.proteinG }.r0()} · C ${list.sumOf { it.carbsG }.r0()} · F ${list.sumOf { it.fatG }.r0()}",
+                    tr("${list.sumOf { it.calories }.r0()} kcal · P ${list.sumOf { it.proteinG }.r0()} · C ${list.sumOf { it.carbsG }.r0()} · F ${list.sumOf { it.fatG }.r0()}", "${list.sumOf { it.calories }.r0()} سعرة · ب ${list.sumOf { it.proteinG }.r0()} · ك ${list.sumOf { it.carbsG }.r0()} · د ${list.sumOf { it.fatG }.r0()}"),
                     style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                 )
             }
-            IconButton(onClick = onAdd) { Icon(Icons.Default.Add, "Add food to ${meal.label}") }
+            IconButton(onClick = onAdd) { Icon(Icons.Default.Add, tr("Add food to ${meal.label}", "أضف طعامًا إلى ${meal.label}")) }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, tr("More", "المزيد")) }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("Photo estimate (AI)") }, onClick = { menu = false; onPhoto() })
-                    DropdownMenuItem(text = { Text("Add a saved meal") }, onClick = { menu = false; onSaved() })
-                    DropdownMenuItem(text = { Text("Copy from the day before") }, onClick = { menu = false; onCopy() })
-                    if (list.isNotEmpty()) DropdownMenuItem(text = { Text("Save as meal") }, onClick = { menu = false; onSave() })
+                    DropdownMenuItem(text = { Text(tr("Photo estimate (AI)", "تقدير من صورة (ذكاء اصطناعي)")) }, onClick = { menu = false; onPhoto() })
+                    DropdownMenuItem(text = { Text(tr("Add a saved meal", "أضف وجبة محفوظة")) }, onClick = { menu = false; onSaved() })
+                    DropdownMenuItem(text = { Text(tr("Copy from the day before", "انسخ من اليوم السابق")) }, onClick = { menu = false; onCopy() })
+                    if (list.isNotEmpty()) DropdownMenuItem(text = { Text(tr("Save as meal", "احفظ كوجبة")) }, onClick = { menu = false; onSave() })
                 }
             }
         }
@@ -347,9 +348,9 @@ private fun MealCard(
             Row(Modifier.fillMaxWidth().clickable { onEdit(e) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(e.foodNameSnapshot, style = MaterialTheme.typography.bodyMedium)
-                    Text("${e.grams.r0()} g" + if (e.isEstimate) " · estimate" else "", style = MaterialTheme.typography.labelSmall, color = if (e.isEstimate) Fit.colors.warn else Fit.colors.muted)
+                    Text("${e.grams.r0()} g" + if (e.isEstimate) tr(" · estimate", " · تقديري") else "", style = MaterialTheme.typography.labelSmall, color = if (e.isEstimate) Fit.colors.warn else Fit.colors.muted)
                 }
-                Text("${e.calories.r0()} kcal", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("${e.calories.r0()} kcal", "${e.calories.r0()} سعرة"), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -366,14 +367,14 @@ private fun EntryEditDialog(e: MealEntryEntity, onDismiss: () -> Unit, onDelete:
         title = { Text(e.foodNameSnapshot) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField(grams, { grams = it }, "Amount", suffix = "g")
-                Text("${(e.calories * factor).r0()} kcal · P ${(e.proteinG * factor).r0()} · C ${(e.carbsG * factor).r0()} · F ${(e.fatG * factor).r0()}", style = MaterialTheme.typography.bodySmall)
+                NumberField(grams, { grams = it }, tr("Amount", "الكمية"), suffix = "g")
+                Text(tr("${(e.calories * factor).r0()} kcal · P ${(e.proteinG * factor).r0()} · C ${(e.carbsG * factor).r0()} · F ${(e.fatG * factor).r0()}", "${(e.calories * factor).r0()} سعرة · ب ${(e.proteinG * factor).r0()} · ك ${(e.carbsG * factor).r0()} · د ${(e.fatG * factor).r0()}"), style = MaterialTheme.typography.bodySmall)
                 MealChips(meal) { meal = it }
-                TextButton(onClick = onDelete) { Icon(Icons.Default.Delete, null); Text(" Remove", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = onDelete) { Icon(Icons.Default.Delete, null); Text(tr(" Remove", " إزالة"), color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { TextButton(enabled = g != null && g > 0, onClick = { onSave(g!!, meal) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(enabled = g != null && g > 0, onClick = { onSave(g!!, meal) }) { Text(tr("Save", "حفظ")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "إلغاء")) } },
     )
 }
 
@@ -412,7 +413,7 @@ class FoodSearchViewModel @Inject constructor(
     fun onBarcode(code: String, notFound: (String) -> Unit) = launchSafe(showBusy = true) {
         when (val r = nutrition.lookupBarcode(code)) {
             is BarcodeResult.Found -> scanned.value = r.food
-            BarcodeResult.NotFound -> { say("Product not found in Open Food Facts. Enter it from the label."); notFound(code) }
+            BarcodeResult.NotFound -> { say(tr("Product not found in Open Food Facts. Enter it from the label.", "المنتج غير موجود في Open Food Facts. أدخل قيمه من الملصق.")); notFound(code) }
             is BarcodeResult.Failed -> say(r.message)
         }
     }
@@ -436,15 +437,15 @@ fun FoodSearchScreen(nav: NavController, vm: FoodSearchViewModel = hiltViewModel
         scope.launch {
             runCatching { GmsBarcodeScanning.getClient(context).startScan().await() }
                 .onSuccess { b -> b.rawValue?.let { code -> vm.onBarcode(code) { nav.navigate(R0.customFood(vm.day, meal.name, barcode = it)) } } }
-                .onFailure { e -> if (e !is kotlinx.coroutines.CancellationException && e.message?.contains("cancel", true) != true) vm.say("Scanner unavailable: ${e.message}") }
+                .onFailure { e -> if (e !is kotlinx.coroutines.CancellationException && e.message?.contains("cancel", true) != true) vm.say(tr("Scanner unavailable: ${e.message}", "الماسح غير متاح: ${e.message}")) }
         }
     }
 
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
         topBar = {
-            ScreenTopBar("Add to ${meal.label}", onBack = { nav.popBackStack() }) {
-                IconButton(onClick = ::scan, enabled = !busy) { Icon(Icons.Default.QrCodeScanner, "Scan barcode") }
+            ScreenTopBar(tr("Add to ${meal.label}", "أضف إلى ${meal.label}"), onBack = { nav.popBackStack() }) {
+                IconButton(onClick = ::scan, enabled = !busy) { Icon(Icons.Default.QrCodeScanner, tr("Scan barcode", "امسح الباركود")) }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -453,20 +454,20 @@ fun FoodSearchScreen(nav: NavController, vm: FoodSearchViewModel = hiltViewModel
             OutlinedTextField(
                 q, { vm.query.value = it }, singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Search, null) },
-                trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Default.Cancel, "Clear") } },
-                placeholder = { Text("Search foods") }, modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp),
+                trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Default.Cancel, tr("Clear", "مسح")) } },
+                placeholder = { Text(tr("Search foods", "ابحث عن طعام")) }, modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp),
             )
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { nav.navigate(R0.customFood(vm.day, meal.name)) }) { Text("Custom food") }
-                OutlinedButton(onClick = { nav.navigate(R0.savedMeals(vm.day, meal.name)) }) { Text("Saved meals") }
-                OutlinedButton(onClick = { nav.navigate(R0.photoEstimate(vm.day, meal.name)) }) { Icon(Icons.Default.CameraAlt, "Photo estimate") }
+                OutlinedButton(onClick = { nav.navigate(R0.customFood(vm.day, meal.name)) }) { Text(tr("Custom food", "طعام مخصّص")) }
+                OutlinedButton(onClick = { nav.navigate(R0.savedMeals(vm.day, meal.name)) }) { Text(tr("Saved meals", "الوجبات المحفوظة")) }
+                OutlinedButton(onClick = { nav.navigate(R0.photoEstimate(vm.day, meal.name)) }) { Icon(Icons.Default.CameraAlt, tr("Photo estimate", "تقدير من صورة")) }
             }
             val list = results
             when {
                 list == null -> LoadingBox()
-                list.isEmpty() -> EmptyState(if (q.isBlank()) "No recent foods" else "No match for \"$q\"", "Try another word, scan a barcode or add a custom food from its label.")
+                list.isEmpty() -> EmptyState(if (q.isBlank()) tr("No recent foods", "لا توجد أطعمة حديثة") else tr("No match for \"$q\"", "لا نتائج لـ \"$q\""), tr("Try another word, scan a barcode or add a custom food from its label.", "جرّب كلمة أخرى، أو امسح الباركود، أو أضف طعامًا مخصّصًا من ملصقه."))
                 else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (q.isBlank()) item { Text("Favorites and recent", style = MaterialTheme.typography.labelMedium, color = Fit.colors.muted) }
+                    if (q.isBlank()) item { Text(tr("Favorites and recent", "المفضّلة والأخيرة"), style = MaterialTheme.typography.labelMedium, color = Fit.colors.muted) }
                     items(list, key = { it.id }) { f ->
                         FoodRow(f, onClick = { portionFor = f }, onFavorite = { vm.toggleFavorite(f) }, onEdit = if (f.source != FoodSource.BUILTIN) ({ nav.navigate(R0.customFood(vm.day, meal.name, foodId = f.id)) }) else null)
                     }
@@ -490,14 +491,14 @@ private fun FoodRow(f: FoodEntity, onClick: () -> Unit, onFavorite: () -> Unit, 
                 Text(f.name + (f.brand?.let { " · $it" } ?: ""), style = MaterialTheme.typography.titleSmall)
                 val n = f.forGrams(f.servingSizeG)
                 Text(
-                    "${f.servingLabel} (${f.servingSizeG.r0()} g): ${n.kcal.r0()} kcal · P ${n.protein.r0()} · C ${n.carbs.r0()} · F ${n.fat.r0()}",
+                    tr("${f.servingLabel} (${f.servingSizeG.r0()} g): ${n.kcal.r0()} kcal · P ${n.protein.r0()} · C ${n.carbs.r0()} · F ${n.fat.r0()}", "${f.servingLabel} (${f.servingSizeG.r0()} جم): ${n.kcal.r0()} سعرة · ب ${n.protein.r0()} · ك ${n.carbs.r0()} · د ${n.fat.r0()}"),
                     style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                 )
                 if (f.source == FoodSource.OPEN_FOOD_FACTS) Text("Open Food Facts (ODbL)", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
             }
-            onEdit?.let { IconButton(onClick = it) { Icon(Icons.Default.Edit, "Edit food") } }
+            onEdit?.let { IconButton(onClick = it) { Icon(Icons.Default.Edit, tr("Edit food", "تعديل الطعام")) } }
             IconButton(onClick = onFavorite) {
-                Icon(if (f.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, "Favorite", tint = if (f.isFavorite) Fit.colors.accent else Fit.colors.muted)
+                Icon(if (f.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, tr("Favorite", "مفضّل"), tint = if (f.isFavorite) Fit.colors.accent else Fit.colors.muted)
             }
         }
     }
@@ -516,16 +517,16 @@ private fun PortionDialog(f: FoodEntity, meal: MealType, onMeal: (MealType) -> U
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(byServing, { byServing = true }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Servings") }
-                    SegmentedButton(!byServing, { byServing = false }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Grams") }
+                    SegmentedButton(byServing, { byServing = true }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(tr("Servings", "حصص")) }
+                    SegmentedButton(!byServing, { byServing = false }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(tr("Grams", "جرام")) }
                 }
-                NumberField(amount, { amount = it }, if (byServing) "Servings of ${f.servingLabel}" else "Grams", suffix = if (byServing) "×" else "g")
-                Text("${n.kcal.r0()} kcal · Protein ${n.protein.r0()} g · Carbs ${n.carbs.r0()} g · Fat ${n.fat.r0()} g · Fiber ${n.fiber.r0()} g", style = MaterialTheme.typography.bodyMedium)
+                NumberField(amount, { amount = it }, if (byServing) tr("Servings of ${f.servingLabel}", "عدد حصص ${f.servingLabel}") else tr("Grams", "جرام"), suffix = if (byServing) "×" else "g")
+                Text(tr("${n.kcal.r0()} kcal · Protein ${n.protein.r0()} g · Carbs ${n.carbs.r0()} g · Fat ${n.fat.r0()} g · Fiber ${n.fiber.r0()} g", "${n.kcal.r0()} سعرة · بروتين ${n.protein.r0()} جم · كربوهيدرات ${n.carbs.r0()} جم · دهون ${n.fat.r0()} جم · ألياف ${n.fiber.r0()} جم"), style = MaterialTheme.typography.bodyMedium)
                 MealChips(meal, onMeal)
             }
         },
-        confirmButton = { TextButton(enabled = grams != null && grams > 0, onClick = { onLog(grams!!) }) { Text("Add to ${meal.label}") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(enabled = grams != null && grams > 0, onClick = { onLog(grams!!) }) { Text(tr("Add to ${meal.label}", "أضف إلى ${meal.label}")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "إلغاء")) } },
     )
 }
 
@@ -560,7 +561,7 @@ fun CustomFoodScreen(nav: NavController, vm: CustomFoodViewModel = hiltViewModel
     MessageEffect(vm, host)
     var name by rememberSaveable { mutableStateOf("") }
     var brand by rememberSaveable { mutableStateOf("") }
-    var servingLabel by rememberSaveable { mutableStateOf("1 serving") }
+    var servingLabel by rememberSaveable { mutableStateOf(tr("1 serving", "حصة واحدة")) }
     var servingG by rememberSaveable { mutableStateOf("100") }
     var kcal by rememberSaveable { mutableStateOf("") }
     var p by rememberSaveable { mutableStateOf("") }
@@ -585,50 +586,50 @@ fun CustomFoodScreen(nav: NavController, vm: CustomFoodViewModel = hiltViewModel
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
         topBar = {
-            ScreenTopBar(if (vm.foodId != null) "Edit food" else "Custom food", onBack = { nav.popBackStack() }) {
-                if (vm.foodId != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Delete food") }
+            ScreenTopBar(if (vm.foodId != null) tr("Edit food", "تعديل الطعام") else tr("Custom food", "طعام مخصّص"), onBack = { nav.popBackStack() }) {
+                if (vm.foodId != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, tr("Delete food", "حذف الطعام")) }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            vm.barcode?.let { InfoNote("Barcode $it wasn't found. Enter the values from the nutrition label; next time the scan finds this food.") }
-            OutlinedTextField(name, { name = it.take(80) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(brand, { brand = it.take(60) }, label = { Text("Brand (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            vm.barcode?.let { InfoNote(tr("Barcode $it wasn't found. Enter the values from the nutrition label; next time the scan finds this food.", "الباركود $it غير موجود. أدخل القيم من ملصق التغذية، وفي المرة القادمة سيجده المسح.")) }
+            OutlinedTextField(name, { name = it.take(80) }, label = { Text(tr("Name", "الاسم")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(brand, { brand = it.take(60) }, label = { Text(tr("Brand (optional)", "العلامة التجارية (اختياري)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(servingLabel, { servingLabel = it.take(30) }, label = { Text("Serving name") }, singleLine = true, modifier = Modifier.weight(1f))
-                NumberField(servingG, { servingG = it }, "Serving size", suffix = "g", modifier = Modifier.weight(1f))
+                OutlinedTextField(servingLabel, { servingLabel = it.take(30) }, label = { Text(tr("Serving name", "اسم الحصة")) }, singleLine = true, modifier = Modifier.weight(1f))
+                NumberField(servingG, { servingG = it }, tr("Serving size", "حجم الحصة"), suffix = "g", modifier = Modifier.weight(1f))
             }
-            Text("Per serving", style = MaterialTheme.typography.titleSmall)
-            NumberField(kcal, { kcal = it }, "Calories", suffix = "kcal", modifier = Modifier.fillMaxWidth())
+            Text(tr("Per serving", "لكل حصة"), style = MaterialTheme.typography.titleSmall)
+            NumberField(kcal, { kcal = it }, tr("Calories", "السعرات"), suffix = tr("kcal", "سعرة"), modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField(p, { p = it }, "Protein", suffix = "g", modifier = Modifier.weight(1f))
-                NumberField(c, { c = it }, "Carbs", suffix = "g", modifier = Modifier.weight(1f))
+                NumberField(p, { p = it }, tr("Protein", "بروتين"), suffix = "g", modifier = Modifier.weight(1f))
+                NumberField(c, { c = it }, tr("Carbs", "كربوهيدرات"), suffix = "g", modifier = Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField(f, { f = it }, "Fat", suffix = "g", modifier = Modifier.weight(1f))
-                NumberField(fiber, { fiber = it }, "Fiber", suffix = "g", modifier = Modifier.weight(1f))
+                NumberField(f, { f = it }, tr("Fat", "دهون"), suffix = "g", modifier = Modifier.weight(1f))
+                NumberField(fiber, { fiber = it }, tr("Fiber", "ألياف"), suffix = "g", modifier = Modifier.weight(1f))
             }
             if (k != null && macroKcal > 0 && kotlin.math.abs(macroKcal - k) > maxOf(25.0, k * 0.2)) {
-                InfoNote("Macros add up to about ${macroKcal.r0()} kcal, but calories say ${k.r0()}. Double-check the label.")
+                InfoNote(tr("Macros add up to about ${macroKcal.r0()} kcal, but calories say ${k.r0()}. Double-check the label.", "مجموع المغذيات يعادل نحو ${macroKcal.r0()} سعرة، لكن السعرات المكتوبة ${k.r0()}. راجع الملصق."))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(logNow, { logNow = it })
-                Text("Also add 1 serving to ${vm.meal.label.lowercase()} on ${fmtDay(vm.day)}")
+                Text(tr("Also add 1 serving to ${vm.meal.label.lowercase()} on ${fmtDay(vm.day)}", "أضف أيضًا حصة واحدة إلى ${vm.meal.label} يوم ${fmtDay(vm.day)}"))
             }
             Button(
                 enabled = valid,
                 onClick = {
                     vm.save(
-                        CustomFoodInput(name.trim(), brand.trim().ifBlank { null }, sg!!, servingLabel.ifBlank { "1 serving" }, k!!, pp, cc, ff, fiber.toDecimal() ?: 0.0, vm.barcode),
+                        CustomFoodInput(name.trim(), brand.trim().ifBlank { null }, sg!!, servingLabel.ifBlank { tr("1 serving", "حصة واحدة") }, k!!, pp, cc, ff, fiber.toDecimal() ?: 0.0, vm.barcode),
                         logNow,
                     ) { nav.popBackStack() }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Save") }
+            ) { Text(tr("Save", "حفظ")) }
         }
     }
-    if (confirmDelete) ConfirmDialog("Delete this food?", "Entries you already logged keep their values.", "Delete", { vm.delete { nav.popBackStack() } }, { confirmDelete = false }, destructive = true)
+    if (confirmDelete) ConfirmDialog(tr("Delete this food?", "حذف هذا الطعام؟"), tr("Entries you already logged keep their values.", "الإدخالات المسجّلة سابقًا تحتفظ بقيمها."), tr("Delete", "حذف"), { vm.delete { nav.popBackStack() } }, { confirmDelete = false }, destructive = true)
 }
 
 // ───────────────────────────── Saved meals ─────────────────────────────
@@ -654,12 +655,12 @@ fun SavedMealsScreen(nav: NavController, vm: SavedMealsViewModel = hiltViewModel
     var deleting by remember { mutableStateOf<SavedMealWithItems?>(null) }
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
-        topBar = { ScreenTopBar("Saved meals", onBack = { nav.popBackStack() }) },
+        topBar = { ScreenTopBar(tr("Saved meals", "الوجبات المحفوظة"), onBack = { nav.popBackStack() }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         val list = meals ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
         if (list.isEmpty()) {
-            EmptyState("No saved meals", "Log a meal you eat often, then use \"Save as meal\" from its menu on the Nutrition screen.", Modifier.padding(pad))
+            EmptyState(tr("No saved meals", "لا توجد وجبات محفوظة"), tr("Log a meal you eat often, then use \"Save as meal\" from its menu on the Nutrition screen.", "سجّل وجبة تأكلها كثيرًا، ثم استخدم \"احفظ كوجبة\" من قائمتها في شاشة التغذية."), Modifier.padding(pad))
             return@Scaffold
         }
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -670,22 +671,22 @@ fun SavedMealsScreen(nav: NavController, vm: SavedMealsViewModel = hiltViewModel
                         Column(Modifier.weight(1f)) {
                             Text(m.meal.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "${totals.sumOf { it.kcal }.r0()} kcal · P ${totals.sumOf { it.protein }.r0()} · C ${totals.sumOf { it.carbs }.r0()} · F ${totals.sumOf { it.fat }.r0()}",
+                                tr("${totals.sumOf { it.kcal }.r0()} kcal · P ${totals.sumOf { it.protein }.r0()} · C ${totals.sumOf { it.carbs }.r0()} · F ${totals.sumOf { it.fat }.r0()}", "${totals.sumOf { it.kcal }.r0()} سعرة · ب ${totals.sumOf { it.protein }.r0()} · ك ${totals.sumOf { it.carbs }.r0()} · د ${totals.sumOf { it.fat }.r0()}"),
                                 style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                             )
                         }
                         IconButton(onClick = { vm.favorite(m.meal.id) }) {
-                            Icon(if (m.meal.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, "Favorite", tint = if (m.meal.isFavorite) Fit.colors.accent else Fit.colors.muted)
+                            Icon(if (m.meal.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, tr("Favorite", "مفضّل"), tint = if (m.meal.isFavorite) Fit.colors.accent else Fit.colors.muted)
                         }
-                        IconButton(onClick = { deleting = m }) { Icon(Icons.Default.Delete, "Delete") }
+                        IconButton(onClick = { deleting = m }) { Icon(Icons.Default.Delete, tr("Delete", "حذف")) }
                     }
                     m.items.forEach { Text("• ${it.food.name} – ${it.item.grams.r0()} g", style = MaterialTheme.typography.bodySmall) }
-                    Button(onClick = { vm.log(m.meal.id) { nav.popBackStack() } }, modifier = Modifier.padding(top = 6.dp)) { Text("Add to ${vm.meal.label}") }
+                    Button(onClick = { vm.log(m.meal.id) { nav.popBackStack() } }, modifier = Modifier.padding(top = 6.dp)) { Text(tr("Add to ${vm.meal.label}", "أضف إلى ${vm.meal.label}")) }
                 }
             }
         }
     }
-    deleting?.let { m -> ConfirmDialog("Delete \"${m.meal.name}\"?", "Logged entries are not affected.", "Delete", { vm.delete(m.meal.id) }, { deleting = null }, destructive = true) }
+    deleting?.let { m -> ConfirmDialog(tr("Delete \"${m.meal.name}\"?", "حذف \"${m.meal.name}\"؟"), tr("Logged entries are not affected.", "الإدخالات المسجّلة لن تتأثر."), tr("Delete", "حذف"), { vm.delete(m.meal.id) }, { deleting = null }, destructive = true) }
 }
 
 // ───────────────────────────── Meal planner ─────────────────────────────
@@ -703,7 +704,7 @@ class MealPlannerViewModel @Inject constructor(
         nutrition.generatePlan(day, budget, maxMinutes, parse(available), parse(excluded))
     }
     fun choose(slot: MealType, templateId: String) = launchSafe { nutrition.choosePlanMeal(day, slot, templateId) }
-    fun log(slot: MealType) = launchSafe { nutrition.logPlanMeal(day, slot); say("${slot.label} added to your log") }
+    fun log(slot: MealType) = launchSafe { nutrition.logPlanMeal(day, slot); say(tr("${slot.label} added to your log", "أُضيفت ${slot.label} إلى سجلّك")) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -721,39 +722,39 @@ fun MealPlannerScreen(nav: NavController, vm: MealPlannerViewModel = hiltViewMod
 
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
-        topBar = { ScreenTopBar("Meal plan · ${fmtDay(vm.day)}", onBack = { nav.popBackStack() }) },
+        topBar = { ScreenTopBar(tr("Meal plan · ${fmtDay(vm.day)}", "خطة الوجبات · ${fmtDay(vm.day)}"), onBack = { nav.popBackStack() }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 FitCard {
-                    Text("Preferences", style = MaterialTheme.typography.titleSmall)
-                    Text("Budget", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                    Text(tr("Preferences", "التفضيلات"), style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Budget", "الميزانية"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Budget.entries.forEach { b -> FilterChip(budget == b, { budget = b }, label = { Text(b.name.lowercase().replaceFirstChar { it.uppercase() }) }) }
+                        Budget.entries.forEach { b -> FilterChip(budget == b, { budget = b }, label = { Text(b.label) }) }
                     }
-                    Text("Max cooking time per meal", style = MaterialTheme.typography.labelMedium)
+                    Text(tr("Max cooking time per meal", "أقصى وقت طبخ للوجبة"), style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(10, 20, 30, 60).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text("$m min") }) }
+                        listOf(10, 20, 30, 60).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(tr("$m min", "$m د")) }) }
                     }
-                    TextButton(onClick = { showOptions = !showOptions }) { Text(if (showOptions) "Hide ingredients" else "Ingredients you have / avoid") }
+                    TextButton(onClick = { showOptions = !showOptions }) { Text(if (showOptions) tr("Hide ingredients", "إخفاء المكوّنات") else tr("Ingredients you have / avoid", "المكوّنات المتوفرة / المستبعدة")) }
                     if (showOptions) {
-                        OutlinedTextField(available, { available = it.take(400) }, label = { Text("Prefer these foods (comma separated)") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(excluded, { excluded = it.take(400) }, label = { Text("Avoid these foods") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                        OutlinedTextField(available, { available = it.take(400) }, label = { Text(tr("Prefer these foods (comma separated)", "فضّل هذه الأطعمة (افصل بفاصلة)")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(excluded, { excluded = it.take(400) }, label = { Text(tr("Avoid these foods", "تجنّب هذه الأطعمة")) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                     }
                     Button(onClick = { vm.generate(budget, minutes, available, excluded) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        Text(if (plan == null) "Generate plan" else "Generate a new plan")
+                        Text(if (plan == null) tr("Generate plan", "أنشئ خطة") else tr("Generate a new plan", "أنشئ خطة جديدة"))
                     }
                 }
             }
             val p = plan
             if (p == null) {
-                item { InfoNote("Plans are built from your calorie and protein targets and your dietary preference, using the food table in the app. Portions are scaled to fit, and every meal comes with alternatives.") }
+                item { InfoNote(tr("Plans are built from your calorie and protein targets and your dietary preference, using the food table in the app. Portions are scaled to fit, and every meal comes with alternatives.", "تُبنى الخطط من أهداف السعرات والبروتين وتفضيلك الغذائي، باستخدام جدول الأطعمة في التطبيق. تُضبط الكميات لتناسبك، ولكل وجبة بدائل.")) }
             } else {
                 item {
                     FitCard {
-                        Text("Plan total: ${p.kcal.r0()} kcal · ${p.protein.r0()} g protein", style = MaterialTheme.typography.titleSmall)
-                        Text("Target: ${p.targetKcal} kcal · ${p.targetProtein} g protein", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                        Text(tr("Plan total: ${p.kcal.r0()} kcal · ${p.protein.r0()} g protein", "إجمالي الخطة: ${p.kcal.r0()} سعرة · ${p.protein.r0()} جم بروتين"), style = MaterialTheme.typography.titleSmall)
+                        Text(tr("Target: ${p.targetKcal} kcal · ${p.targetProtein} g protein", "الهدف: ${p.targetKcal} سعرة · ${p.targetProtein} جم بروتين"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                         p.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp)) }
                     }
                 }
@@ -762,18 +763,18 @@ fun MealPlannerScreen(nav: NavController, vm: MealPlannerViewModel = hiltViewMod
                         Text(s.slot.label, style = MaterialTheme.typography.labelLarge, color = Fit.colors.accent)
                         PlannedMealView(s.chosen)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                            Button(onClick = { vm.log(s.slot) }) { Text("Log this meal") }
+                            Button(onClick = { vm.log(s.slot) }) { Text(tr("Log this meal", "سجّل هذه الوجبة")) }
                         }
                         if (s.alternatives.isNotEmpty()) {
                             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                            Text("Alternatives", style = MaterialTheme.typography.labelMedium, color = Fit.colors.muted)
+                            Text(tr("Alternatives", "بدائل"), style = MaterialTheme.typography.labelMedium, color = Fit.colors.muted)
                             s.alternatives.forEach { alt ->
                                 Row(Modifier.fillMaxWidth().clickable { vm.choose(s.slot, alt.templateId) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(alt.title, style = MaterialTheme.typography.bodyMedium)
-                                        Text("${alt.kcal.r0()} kcal · P ${alt.protein.r0()} g · ${alt.cookMinutes} min", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                                        Text(tr("${alt.kcal.r0()} kcal · P ${alt.protein.r0()} g · ${alt.cookMinutes} min", "${alt.kcal.r0()} سعرة · ب ${alt.protein.r0()} جم · ${alt.cookMinutes} د"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                                     }
-                                    Text("Swap", color = Fit.colors.accent, style = MaterialTheme.typography.labelLarge)
+                                    Text(tr("Swap", "استبدال"), color = Fit.colors.accent, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -787,7 +788,7 @@ fun MealPlannerScreen(nav: NavController, vm: MealPlannerViewModel = hiltViewMod
 @Composable
 private fun PlannedMealView(m: PlannedMeal) {
     Text(m.title, style = MaterialTheme.typography.titleMedium)
-    Text("${m.kcal.r0()} kcal · P ${m.protein.r0()} · C ${m.items.sumOf { it.carbs }.r0()} · F ${m.items.sumOf { it.fat }.r0()} · ${m.cookMinutes} min", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+    Text(tr("${m.kcal.r0()} kcal · P ${m.protein.r0()} · C ${m.items.sumOf { it.carbs }.r0()} · F ${m.items.sumOf { it.fat }.r0()} · ${m.cookMinutes} min", "${m.kcal.r0()} سعرة · ب ${m.protein.r0()} · ك ${m.items.sumOf { it.carbs }.r0()} · د ${m.items.sumOf { it.fat }.r0()} · ${m.cookMinutes} د"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
     m.items.forEach { Text("• ${it.food} – ${it.grams.r0()} g", style = MaterialTheme.typography.bodySmall) }
     if (m.method.isNotBlank()) Text(m.method, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
 }
@@ -824,7 +825,7 @@ class PhotoEstimateViewModel @Inject constructor(
 
     fun log(onDone: () -> Unit) = launchSafe {
         val chosen = items.filter { it.selected && it.grams > 0 }.map { it.scaled() }
-        if (chosen.isEmpty()) { say("Select at least one item"); return@launchSafe }
+        if (chosen.isEmpty()) { say(tr("Select at least one item", "اختر عنصرًا واحدًا على الأقل")); return@launchSafe }
         nutrition.logEstimates(day, meal, chosen)
         onDone()
     }
@@ -856,17 +857,17 @@ fun PhotoEstimateScreen(nav: NavController, vm: PhotoEstimateViewModel = hiltVie
 
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
-        topBar = { ScreenTopBar("Meal photo estimate", onBack = { nav.popBackStack() }) },
+        topBar = { ScreenTopBar(tr("Meal photo estimate", "تقدير الوجبة من صورة"), onBack = { nav.popBackStack() }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                InfoNote("The photo is sent to your configured AI backend only when you tap Estimate, and only if you allowed meal photos in AI settings. Results are rough estimates: check portions before logging. Meal photos are not stored.")
+                InfoNote(tr("The photo is sent to your configured AI backend only when you tap Estimate, and only if you allowed meal photos in AI settings. Results are rough estimates: check portions before logging. Meal photos are not stored.", "لا تُرسل الصورة إلى خادم الذكاء الاصطناعي إلا عند الضغط على \"تقدير\"، وبشرط أن تكون سمحت بصور الوجبات في إعدادات الذكاء الاصطناعي. النتائج تقديرية تقريبية: راجع الكميات قبل التسجيل. صور الوجبات لا تُحفظ."))
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = ::capture) { Icon(Icons.Default.CameraAlt, null); Text(" Take photo") }
-                    OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Choose photo") }
+                    Button(onClick = ::capture) { Icon(Icons.Default.CameraAlt, null); Text(tr(" Take photo", " التقط صورة")) }
+                    OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(tr("Choose photo", "اختر صورة")) }
                 }
             }
             photo?.let { uri ->
@@ -874,30 +875,30 @@ fun PhotoEstimateScreen(nav: NavController, vm: PhotoEstimateViewModel = hiltVie
                     AsyncImage(uri, null, Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
                 }
                 item {
-                    OutlinedTextField(note, { note = it.take(200) }, label = { Text("Hint (optional, e.g. \"rice is about 1 cup\")") }, modifier = Modifier.fillMaxWidth())
-                    Button(onClick = { vm.estimate(note) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Estimating…" else "Estimate") }
+                    OutlinedTextField(note, { note = it.take(200) }, label = { Text(tr("Hint (optional, e.g. \"rice is about 1 cup\")", "ملاحظة (اختياري، مثلًا \"الرز حوالي كوب\")")) }, modifier = Modifier.fillMaxWidth())
+                    Button(onClick = { vm.estimate(note) }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) tr("Estimating…", "جارٍ التقدير…") else tr("Estimate", "تقدير")) }
                 }
             }
             when (val r = result) {
                 PhotoEstimateResult.NeedsConsent -> item {
                     FitCard {
-                        Text("Permission needed", style = MaterialTheme.typography.titleSmall)
-                        Text("Allow meal photos to be sent to the AI service in AI settings, or log the meal manually.", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Permission needed", "مطلوب إذن"), style = MaterialTheme.typography.titleSmall)
+                        Text(tr("Allow meal photos to be sent to the AI service in AI settings, or log the meal manually.", "اسمح بإرسال صور الوجبات لخدمة الذكاء الاصطناعي من الإعدادات، أو سجّل الوجبة يدويًا."), style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { nav.navigate(R0.SET_AI) }) { Text("AI settings") }
-                            TextButton(onClick = { nav.navigate(R0.foodSearch(vm.day, vm.meal.name)) }) { Text("Log manually") }
+                            TextButton(onClick = { nav.navigate(R0.SET_AI) }) { Text(tr("AI settings", "إعدادات الذكاء الاصطناعي")) }
+                            TextButton(onClick = { nav.navigate(R0.foodSearch(vm.day, vm.meal.name)) }) { Text(tr("Log manually", "سجّل يدويًا")) }
                         }
                     }
                 }
                 is PhotoEstimateResult.Failed -> item { FitCard { Text(r.message, color = Fit.colors.bad) } }
                 is PhotoEstimateResult.Ok -> {
-                    item { SectionHeader("Estimated items") }
+                    item { SectionHeader(tr("Estimated items", "العناصر المقدَّرة")) }
                     if (notes.isNotBlank()) item { Text(notes, style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted) }
                     items(vm.items.size) { i -> EstimateRow(vm.items[i]) { vm.items[i] = it } }
                     item {
                         val sel = vm.items.filter { it.selected }.map { it.scaled() }
-                        Text("Selected: ${sel.sumOf { it.calories }.r0()} kcal · P ${sel.sumOf { it.proteinG }.r0()} g", style = MaterialTheme.typography.titleSmall)
-                        Button(onClick = { vm.log { nav.popBackStack() } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Add to ${vm.meal.label} as estimates") }
+                        Text(tr("Selected: ${sel.sumOf { it.calories }.r0()} kcal · P ${sel.sumOf { it.proteinG }.r0()} g", "المحدد: ${sel.sumOf { it.calories }.r0()} سعرة · ب ${sel.sumOf { it.proteinG }.r0()} جم"), style = MaterialTheme.typography.titleSmall)
+                        Button(onClick = { vm.log { nav.popBackStack() } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(tr("Add to ${vm.meal.label} as estimates", "أضف إلى ${vm.meal.label} كقيم تقديرية")) }
                     }
                 }
                 null -> {}
@@ -916,11 +917,11 @@ private fun EstimateRow(e: EditableEstimate, onChange: (EditableEstimate) -> Uni
             OutlinedTextField(e.name, { onChange(e.copy(name = it.take(60))) }, singleLine = true, modifier = Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-            NumberField(grams, { grams = it; it.toDecimal()?.let { g -> onChange(e.copy(grams = g)) } }, "Grams", suffix = "g", modifier = Modifier.width(140.dp))
+            NumberField(grams, { grams = it; it.toDecimal()?.let { g -> onChange(e.copy(grams = g)) } }, tr("Grams", "جرام"), suffix = "g", modifier = Modifier.width(140.dp))
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("${s.calories.r0()} kcal · P ${s.proteinG.r0()} · C ${s.carbsG.r0()} · F ${s.fatG.r0()}", style = MaterialTheme.typography.bodySmall)
-                Pill("Estimate · ${e.source.confidence} confidence", Fit.colors.warn)
+                Text(tr("${s.calories.r0()} kcal · P ${s.proteinG.r0()} · C ${s.carbsG.r0()} · F ${s.fatG.r0()}", "${s.calories.r0()} سعرة · ب ${s.proteinG.r0()} · ك ${s.carbsG.r0()} · د ${s.fatG.r0()}"), style = MaterialTheme.typography.bodySmall)
+                Pill(tr("Estimate · ${e.source.confidence} confidence", "تقديري · الثقة: ${e.source.confidence}"), Fit.colors.warn)
             }
         }
     }

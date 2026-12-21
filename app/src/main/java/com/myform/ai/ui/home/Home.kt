@@ -1,5 +1,6 @@
 package com.myform.ai.ui.home
 
+import com.myform.ai.domain.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -164,9 +165,9 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(fmtDay(vm.today, "EEEE d MMMM"), style = MaterialTheme.typography.labelLarge, color = Fit.colors.muted)
-                        Text("Hi ${profile?.name ?: ""}".trim(), style = MaterialTheme.typography.headlineMedium)
+                        Text(tr("Hi ${profile?.name ?: ""}", "أهلًا ${profile?.name ?: ""}").trim(), style = MaterialTheme.typography.headlineMedium)
                     }
-                    IconButton(onClick = { nav.navigate(R0.SETTINGS) }) { Icon(Icons.Default.Settings, "Settings") }
+                    IconButton(onClick = { nav.navigate(R0.SETTINGS) }) { Icon(Icons.Default.Settings, tr("Settings", "الإعدادات")) }
                 }
             }
 
@@ -175,11 +176,11 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
                     FitCard(onClick = { nav.navigate(R0.live(s.id)) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Pill("In progress")
+                                Pill(tr("In progress", "تمرين جارٍ"))
                                 Text(s.nameSnapshot, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
-                                Text("Your sets are saved. Pick up where you left off.", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                                Text(tr("Your sets are saved. Pick up where you left off.", "مجموعاتك محفوظة. كمّل من حيث توقفت."), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                             }
-                            Button(onClick = { nav.navigate(R0.live(s.id)) }) { Text("Resume") }
+                            Button(onClick = { nav.navigate(R0.live(s.id)) }) { Text(tr("Resume", "استئناف")) }
                         }
                     }
                 }
@@ -189,15 +190,15 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
             item {
                 FitCard(onClick = { nav.goTab(R0.PROGRESS) }) {
                     Row {
-                        StatValue(fmtKg(weights?.latestTrend ?: weights?.latest), "Weight (trend)", Modifier.weight(1f), unit = "kg")
-                        StatValue(fmtKg(goal?.targetWeightKg), "Target", Modifier.weight(1f), unit = "kg")
-                        StatValue(profile?.heightCm?.roundToInt()?.toString() ?: "—", "Height", Modifier.weight(1f), unit = "cm")
+                        StatValue(fmtKg(weights?.latestTrend ?: weights?.latest), tr("Weight (trend)", "الوزن (الاتجاه)"), Modifier.weight(1f), unit = tr("kg", "كجم"))
+                        StatValue(fmtKg(goal?.targetWeightKg), tr("Target", "الهدف"), Modifier.weight(1f), unit = tr("kg", "كجم"))
+                        StatValue(profile?.heightCm?.roundToInt()?.toString() ?: "—", tr("Height", "الطول"), Modifier.weight(1f), unit = tr("cm", "سم"))
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         goal?.let { Pill(it.phaseName) }
-                        bodyFat?.let { Pill("~${"%.1f".format(it)} % body fat (est.)", Fit.colors.protein) }
-                        weights?.weeklyRateKg?.let { r -> Pill("${"%+.2f".format(r)} kg/week", if (kotlin.math.abs(r) < 0.6) Fit.colors.good else Fit.colors.warn) }
+                        bodyFat?.let { Pill(tr("~${"%.1f".format(it)} % body fat (est.)", "نسبة دهون تقديرية ~${"%.1f".format(it)}٪"), Fit.colors.protein) }
+                        weights?.weeklyRateKg?.let { r -> Pill(tr("${"%+.2f".format(r)} kg/week", "${"%+.2f".format(r)} كجم/أسبوع"), if (kotlin.math.abs(r) < 0.6) Fit.colors.good else Fit.colors.warn) }
                     }
                 }
             }
@@ -206,10 +207,10 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
             item {
                 val t = target
                 FitCard(onClick = { nav.goTab(R0.NUTRITION) }) {
-                    Text("Today's nutrition", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Today's nutrition", "تغذية اليوم"), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     if (t == null) {
-                        Text("Targets not set yet.", color = Fit.colors.muted)
+                        Text(tr("Targets not set yet.", "لم تُحدَّد الأهداف بعد."), color = Fit.colors.muted)
                     } else {
                         val eaten = totals?.calories ?: 0.0
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -217,17 +218,17 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     val left = t.calories - eaten.roundToInt()
                                     Text("${kotlin.math.abs(left)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                    Text(if (left >= 0) "kcal left" else "kcal over", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                                    Text(if (left >= 0) tr("kcal left", "سعرة متبقية") else tr("kcal over", "سعرة زيادة"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                                 }
                             }
                             Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                MacroBar("Protein", totals?.proteinG ?: 0.0, t.proteinG, Fit.colors.protein)
-                                MacroBar("Carbs", totals?.carbsG ?: 0.0, t.carbsG, Fit.colors.carbs)
-                                MacroBar("Fat", totals?.fatG ?: 0.0, t.fatG, Fit.colors.fat)
+                                MacroBar(tr("Protein", "بروتين"), totals?.proteinG ?: 0.0, t.proteinG, Fit.colors.protein)
+                                MacroBar(tr("Carbs", "كربوهيدرات"), totals?.carbsG ?: 0.0, t.carbsG, Fit.colors.carbs)
+                                MacroBar(tr("Fat", "دهون"), totals?.fatG ?: 0.0, t.fatG, Fit.colors.fat)
                             }
                         }
-                        Text("${eaten.roundToInt()} of ${t.calories} kcal eaten", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 8.dp))
+                        Text(tr("${eaten.roundToInt()} of ${t.calories} kcal eaten", "أكلت ${eaten.roundToInt()} من ${t.calories} سعرة"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
             }
@@ -239,21 +240,21 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.WaterDrop, null, tint = Fit.colors.water)
                             Spacer(Modifier.width(6.dp))
-                            Text("Water", style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Water", "الماء"), style = MaterialTheme.typography.titleSmall)
                         }
-                        Text("$water ml", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("of ${target?.waterMl ?: "—"} ml", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                        Text(tr("$water ml", "$water مل"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(tr("of ${target?.waterMl ?: "—"} ml", "من ${target?.waterMl ?: "—"} مل"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-                            FilledTonalIconButton(onClick = { vm.undoWater() }) { Icon(Icons.Default.Remove, "Undo last") }
-                            FilledTonalIconButton(onClick = { vm.addWater(250) }) { Icon(Icons.Default.Add, "Add 250 ml") }
+                            FilledTonalIconButton(onClick = { vm.undoWater() }) { Icon(Icons.Default.Remove, tr("Undo last", "تراجع عن الأخير")) }
+                            FilledTonalIconButton(onClick = { vm.addWater(250) }) { Icon(Icons.Default.Add, tr("Add 250 ml", "أضف 250 مل")) }
                         }
                     }
                     FitCard(Modifier.weight(1f), onClick = { nav.navigate(R0.RECOVERY) }) {
-                        Text("Readiness", style = MaterialTheme.typography.titleSmall)
+                        Text(tr("Readiness", "الجاهزية"), style = MaterialTheme.typography.titleSmall)
                         Text(readiness?.score?.toString() ?: "—", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(readiness?.label ?: "Log a check-in", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                        Text(readiness?.label ?: tr("Log a check-in", "سجّل حالتك"), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
                         Spacer(Modifier.height(6.dp))
-                        Text("Steps: ${steps?.let { "%,d".format(it) } ?: "—"}", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Steps: ${steps?.let { "%,d".format(it) } ?: "—"}", "الخطوات: ${steps?.let { "%,d".format(it) } ?: "—"}"), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -262,31 +263,31 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
             item {
                 val tw = today
                 FitCard {
-                    Text("Today's workout", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Today's workout", "تمرين اليوم"), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     when {
                         tw == null -> Text("…", color = Fit.colors.muted)
                         tw.day != null -> {
                             Text(tw.day.name, style = MaterialTheme.typography.headlineSmall)
-                            Text("${tw.exercises} exercises · ~${tw.estMinutes} min · ${tw.day.focus}", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                            Text(tr("${tw.exercises} exercises · ~${tw.estMinutes} min · ${tw.day.focus}", "${tw.exercises} تمارين · ~${tw.estMinutes} دقيقة · ${tw.day.focus}"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                             Spacer(Modifier.height(10.dp))
-                            if (tw.done) Pill("Completed today ✓", Fit.colors.good) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { nav.navigate(R0.day(tw.day.id)) }) { Icon(Icons.Default.PlayArrow, null); Text(" Open") }
+                            if (tw.done) Pill(tr("Completed today ✓", "اكتمل اليوم ✓"), Fit.colors.good) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { nav.navigate(R0.day(tw.day.id)) }) { Icon(Icons.Default.PlayArrow, null); Text(tr(" Open", " فتح")) }
                             }
                         }
                         else -> {
-                            Text("Rest & recovery day", style = MaterialTheme.typography.headlineSmall)
+                            Text(tr("Rest & recovery day", "يوم راحة واستشفاء"), style = MaterialTheme.typography.headlineSmall)
                             Text(
-                                tw.nextName?.let { "Next: $it on ${fmtDay(tw.nextDay!!, "EEEE")}" } ?: "No training days scheduled.",
+                                tw.nextName?.let { tr("Next: $it on ${fmtDay(tw.nextDay!!, "EEEE")}", "التالي: $it يوم ${fmtDay(tw.nextDay!!, "EEEE")}") } ?: tr("No training days scheduled.", "لا توجد أيام تمرين مجدولة."),
                                 style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                             )
-                            OutlinedButton(onClick = { nav.goTab(R0.WORKOUT) }, modifier = Modifier.padding(top = 8.dp)) { Text("See schedule") }
+                            OutlinedButton(onClick = { nav.goTab(R0.WORKOUT) }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("See schedule", "عرض الجدول")) }
                         }
                     }
                     last?.let { s ->
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "Last: ${s.nameSnapshot}, ${fmtDay(s.epochDay)} — ${s.totalSets} sets, ${"%,d".format(s.totalVolumeKg.roundToInt())} kg volume",
+                            tr("Last: ${s.nameSnapshot}, ${fmtDay(s.epochDay)} — ${s.totalSets} sets, ${"%,d".format(s.totalVolumeKg.roundToInt())} kg volume", "آخر تمرين: ${s.nameSnapshot}، ${fmtDay(s.epochDay)} — ${s.totalSets} مجموعات، حجم ${"%,d".format(s.totalVolumeKg.roundToInt())} كجم"),
                             style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                         )
                     }
@@ -296,7 +297,7 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
             // Trends
             item {
                 FitCard(onClick = { nav.goTab(R0.PROGRESS) }) {
-                    Text("Weight trend", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Weight trend", "اتجاه الوزن"), style = MaterialTheme.typography.titleMedium)
                     val w = weights
                     if (w != null) {
                         LineChart(
@@ -311,15 +312,15 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
             }
             item {
                 FitCard(onClick = { nav.navigate(R0.HISTORY) }) {
-                    Text("Training consistency", style = MaterialTheme.typography.titleMedium)
-                    Text("Workouts per week (dashed line = plan)", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+                    Text(tr("Training consistency", "الالتزام بالتمرين"), style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Workouts per week (dashed line = plan)", "عدد التمارين أسبوعيًا (الخط المتقطع = الخطة)"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
                     Spacer(Modifier.height(8.dp))
                     BarChart(
                         consistency.map { BarValue(LocalDate.ofEpochDay(it.weekStartDay).let { d -> "${d.dayOfMonth}/${d.monthValue}" }, it.sessions.toDouble()) },
                         target = planned.toDouble().takeIf { it > 0 },
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text("Nutrition: ${adherence.first}/7 days logged · protein target hit ${adherence.second}/7", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Nutrition: ${adherence.first}/7 days logged · protein target hit ${adherence.second}/7", "التغذية: سُجّل ${adherence.first}/7 أيام · تحقق هدف البروتين ${adherence.second}/7"), style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -331,18 +332,18 @@ fun HomeScreen(nav: NavController, vm: HomeViewModel = hiltViewModel()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.EmojiEvents, null, tint = Fit.colors.accent)
                         Spacer(Modifier.width(8.dp))
-                        Text("Milestones ${earned.size}/${MilestoneType.entries.size}", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Milestones ${earned.size}/${MilestoneType.entries.size}", "الإنجازات ${earned.size}/${MilestoneType.entries.size}"), style = MaterialTheme.typography.titleMedium)
                     }
-                    milestones.lastOrNull()?.let { Text("Latest: ${it.type.title} (${fmtDay(it.epochDay)})", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
-                    next?.let { Text("Up next: ${it.title} — ${it.description}", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted) }
+                    milestones.lastOrNull()?.let { Text(tr("Latest: ${it.type.title} (${fmtDay(it.epochDay)})", "الأحدث: ${it.type.title} (${fmtDay(it.epochDay)})"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
+                    next?.let { Text(tr("Up next: ${it.title} — ${it.description}", "القادم: ${it.title} — ${it.description}"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted) }
                 }
             }
-            item { SectionHeader("Quick actions") }
+            item { SectionHeader(tr("Quick actions", "إجراءات سريعة")) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { nav.navigate(R0.MEASUREMENTS) }, modifier = Modifier.weight(1f)) { Text("Weigh-in") }
-                    OutlinedButton(onClick = { nav.navigate(R0.PHOTOS) }, modifier = Modifier.weight(1f)) { Text("Photos") }
-                    OutlinedButton(onClick = { nav.navigate(R0.library()) }, modifier = Modifier.weight(1f)) { Text("Exercises") }
+                    OutlinedButton(onClick = { nav.navigate(R0.MEASUREMENTS) }, modifier = Modifier.weight(1f)) { Text(tr("Weigh-in", "تسجيل الوزن")) }
+                    OutlinedButton(onClick = { nav.navigate(R0.PHOTOS) }, modifier = Modifier.weight(1f)) { Text(tr("Photos", "الصور")) }
+                    OutlinedButton(onClick = { nav.navigate(R0.library()) }, modifier = Modifier.weight(1f)) { Text(tr("Exercises", "التمارين")) }
                 }
             }
             item { Spacer(Modifier.height(8.dp)) }

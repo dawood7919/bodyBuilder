@@ -1,5 +1,6 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import androidx.room.withTransaction
 import com.myform.ai.data.local.ExerciseDao
 import com.myform.ai.data.local.ExerciseEntity
@@ -83,7 +84,7 @@ class WorkoutService @Inject constructor(
     suspend fun startFromDay(dayId: String): String {
         val pid = profiles.requireProfileId()
         sessionDao.inProgress(pid)?.let { return it.id }
-        val day = programDao.day(dayId) ?: error("Workout day not found")
+        val day = programDao.day(dayId) ?: error(tr("Workout day not found", "يوم التمرين غير موجود"))
         val planned = programDao.planned(dayId)
         val session = WorkoutSessionEntity(
             profileId = pid, programId = day.programId, dayId = day.id, nameSnapshot = day.name,
@@ -96,7 +97,7 @@ class WorkoutService @Inject constructor(
                 targetSets = row.planned.sets, repMin = row.planned.repMin, repMax = row.planned.repMax,
                 restSeconds = row.planned.restSeconds, targetRir = row.planned.targetRir,
                 recommendedWeightKg = rec.weightKg, recommendationHeadline = rec.headline,
-                recommendationText = rec.explanation + (rec.lastSessionSummary?.let { "\nLast time: $it" } ?: ""),
+                recommendationText = rec.explanation + (rec.lastSessionSummary?.let { tr("\nLast time: $it", "\nالمرة السابقة: $it") } ?: ""),
             )
         }
         db.withTransaction {
@@ -124,7 +125,7 @@ class WorkoutService @Inject constructor(
                     position = sessionDao.maxSessionPosition(sessionId) + 1,
                     targetSets = e.defaultSets, repMin = e.defaultRepMin, repMax = e.defaultRepMax, restSeconds = e.defaultRestSeconds,
                     targetRir = 2, recommendedWeightKg = rec.weightKg, recommendationHeadline = rec.headline,
-                    recommendationText = rec.explanation + (rec.lastSessionSummary?.let { "\nLast time: $it" } ?: ""),
+                    recommendationText = rec.explanation + (rec.lastSessionSummary?.let { tr("\nLast time: $it", "\nالمرة السابقة: $it") } ?: ""),
                 ),
             ),
         )
@@ -140,7 +141,7 @@ class WorkoutService @Inject constructor(
             se.copy(
                 exerciseId = e.id, exerciseNameSnapshot = e.name, replacedFromName = se.replacedFromName ?: se.exerciseNameSnapshot,
                 recommendedWeightKg = rec.weightKg, recommendationHeadline = rec.headline,
-                recommendationText = rec.explanation + (rec.lastSessionSummary?.let { "\nLast time: $it" } ?: ""),
+                recommendationText = rec.explanation + (rec.lastSessionSummary?.let { tr("\nLast time: $it", "\nالمرة السابقة: $it") } ?: ""),
                 updatedAt = clock.now(),
             ),
         )
@@ -148,7 +149,7 @@ class WorkoutService @Inject constructor(
     }
 
     suspend fun logSet(sessionExerciseId: String, weightKg: Double, reps: Int, rir: Int?, isWarmup: Boolean): ExerciseSetEntity {
-        val se = sessionDao.sessionExercise(sessionExerciseId) ?: error("Exercise not in session")
+        val se = sessionDao.sessionExercise(sessionExerciseId) ?: error(tr("Exercise not in session", "التمرين ليس ضمن الجلسة"))
         val existing = sessionDao.setsFor(se.id)
         val set = ExerciseSetEntity(
             sessionExerciseId = se.id, sessionId = se.sessionId, exerciseId = se.exerciseId,
@@ -201,7 +202,7 @@ class WorkoutService @Inject constructor(
     }
 
     suspend fun finish(sessionId: String, perceivedDifficulty: Int?, notes: String): FinishSummary {
-        val s = sessionDao.session(sessionId) ?: error("Session not found")
+        val s = sessionDao.session(sessionId) ?: error(tr("Session not found", "الجلسة غير موجودة"))
         val exercises = sessionDao.sessionExercises(sessionId)
         val sets = sessionDao.sets(sessionId)
         val records = mutableListOf<PersonalRecordEntity>()

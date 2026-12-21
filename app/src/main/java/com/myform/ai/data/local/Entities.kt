@@ -1,5 +1,6 @@
 package com.myform.ai.data.local
 
+import com.myform.ai.domain.i18n.tr
 import androidx.room.DatabaseView
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -657,15 +658,18 @@ data class AiMessageEntity(
 
 // ───────────────────────────── System ─────────────────────────────
 
-enum class ReminderType(val label: String, val defaultHour: Int, val defaultMinute: Int, val defaultDays: Int) {
-    WORKOUT("Workout time", 17, 30, 0b0011011),           // Mon, Tue, Thu, Fri
-    MEAL_LOGGING("Log your meals", 20, 30, 0b1111111),
-    PROTEIN("Protein check", 18, 0, 0b1111111),
-    WATER("Drink water", 15, 0, 0b1111111),
-    WEIGH_IN("Morning weigh-in", 7, 30, 0b0000001),        // Monday
-    MEASUREMENTS("Weekly measurements", 8, 0, 0b1000000), // Sunday
-    PROGRESS_PHOTOS("Weekly progress photos", 8, 15, 0b1000000),
-    RECOVERY("Recovery check-in", 9, 0, 0b1111111),
+enum class ReminderType(private val en: String, private val ar: String, val defaultHour: Int, val defaultMinute: Int, val defaultDays: Int) {
+    WORKOUT("Workout time", "وقت التمرين", 17, 30, 0b0011011),           // Mon, Tue, Thu, Fri
+    MEAL_LOGGING("Log your meals", "سجّل وجباتك", 20, 30, 0b1111111),
+    PROTEIN("Protein check", "متابعة البروتين", 18, 0, 0b1111111),
+    WATER("Drink water", "اشرب ماء", 15, 0, 0b1111111),
+    WEIGH_IN("Morning weigh-in", "الوزن الصباحي", 7, 30, 0b0000001),        // Monday
+    MEASUREMENTS("Weekly measurements", "القياسات الأسبوعية", 8, 0, 0b1000000), // Sunday
+    PROGRESS_PHOTOS("Weekly progress photos", "صور التقدم الأسبوعية", 8, 15, 0b1000000),
+    RECOVERY("Recovery check-in", "متابعة الاستشفاء", 9, 0, 0b1111111),
+    ;
+
+    val label: String get() = tr(en, ar)
 }
 
 @Entity(tableName = "reminder")
@@ -681,7 +685,11 @@ data class ReminderEntity(
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
-enum class CloudProviderType(val label: String) { GOOGLE_DRIVE("Google Drive"), ONEDRIVE("OneDrive"), LOCAL_FILE("Local file") }
+enum class CloudProviderType(private val en: String, private val ar: String) {
+    GOOGLE_DRIVE("Google Drive", "Google Drive"), ONEDRIVE("OneDrive", "OneDrive"), LOCAL_FILE("Local file", "ملف محلي");
+
+    val label: String get() = tr(en, ar)
+}
 enum class BackupStatus { IN_PROGRESS, VERIFIED, FAILED }
 
 @Entity(tableName = "cloud_backup_record", indices = [Index("provider")])
@@ -700,3 +708,37 @@ data class CloudBackupRecordEntity(
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
 )
+
+// ───────────────────────────── Display labels ─────────────────────────────
+
+val TargetSource.label: String get() = when (this) {
+    TargetSource.CALCULATED -> tr("Estimated", "تقديري")
+    TargetSource.ADAPTIVE -> tr("Adapted to your trend", "معدّل حسب اتجاهك")
+    TargetSource.MANUAL -> tr("Set by you", "حددته بنفسك")
+}
+
+val ProgramOrigin.label: String get() = when (this) {
+    ProgramOrigin.TEMPLATE -> tr("template", "قالب")
+    ProgramOrigin.AI -> tr("AI coach", "المدرب الذكي")
+    ProgramOrigin.USER -> tr("custom", "مخصص")
+}
+
+val BackupStatus.label: String get() = when (this) {
+    BackupStatus.IN_PROGRESS -> tr("In progress", "جارٍ")
+    BackupStatus.VERIFIED -> tr("Verified", "تم التحقق")
+    BackupStatus.FAILED -> tr("Failed", "فشل")
+}
+
+val DownloadStatus.label: String get() = when (this) {
+    DownloadStatus.QUEUED -> tr("Queued", "في الانتظار")
+    DownloadStatus.DOWNLOADING -> tr("Downloading", "جارٍ التنزيل")
+    DownloadStatus.DONE -> tr("Offline", "متاح بدون إنترنت")
+    DownloadStatus.FAILED -> tr("Failed", "فشل")
+}
+
+val FoodSource.label: String get() = when (this) {
+    FoodSource.BUILTIN -> tr("Food database", "قاعدة الأطعمة")
+    FoodSource.CUSTOM -> tr("Custom", "مخصص")
+    FoodSource.OPEN_FOOD_FACTS -> "Open Food Facts"
+    FoodSource.AI_ESTIMATE -> tr("AI estimate", "تقدير ذكي")
+}

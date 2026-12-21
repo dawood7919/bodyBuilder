@@ -1,11 +1,15 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.data.local.ExerciseDao
 import com.myform.ai.data.local.ExerciseEntity
 import com.myform.ai.data.local.ExerciseMediaEntity
 import com.myform.ai.data.local.MediaRole
 import com.myform.ai.data.local.MediaType
 import com.myform.ai.di.Clock
+import com.myform.ai.data.local.CatalogSeeder.Companion.YOUTUBE_LICENSE
+import com.myform.ai.data.remote.CoachBackendClient
+import com.myform.ai.data.remote.NetResult
 import com.myform.ai.domain.model.Equipment
 import com.myform.ai.domain.model.MuscleGroup
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +23,7 @@ import javax.inject.Singleton
 class ExerciseService @Inject constructor(
     private val dao: ExerciseDao,
     private val clock: Clock,
+    private val backend: CoachBackendClient,
 ) {
     val all: Flow<List<ExerciseEntity>> = dao.observeAll()
     fun exercise(id: String): Flow<ExerciseEntity?> = dao.observe(id)
@@ -45,7 +50,7 @@ class ExerciseService @Inject constructor(
     ): ExerciseMediaEntity {
         val u = url.trim()
         val uri = runCatching { URI(u) }.getOrNull()
-        require(uri != null && uri.scheme?.lowercase() == "https" && !uri.host.isNullOrBlank()) { "Enter a full https:// link" }
+        require(uri != null && uri.scheme?.lowercase() == "https" && !uri.host.isNullOrBlank()) { tr("Enter a full https:// link", "أدخل رابطًا كاملًا يبدأ بـ https://") }
         val type = classify(u)
         val now = clock.now()
         val media = ExerciseMediaEntity(
@@ -54,9 +59,9 @@ class ExerciseService @Inject constructor(
             type = type,
             role = if (type == MediaType.IMAGE) MediaRole.TECHNIQUE else MediaRole.DEMO,
             url = u,
-            title = title.ifBlank { if (type == MediaType.WEB_LINK) "Technique guide" else "Demonstration" }.take(80),
+            title = title.ifBlank { if (type == MediaType.WEB_LINK) tr("Technique guide", "شرح الأداء") else tr("Demonstration", "عرض توضيحي") }.take(80),
             sourceName = sourceName.ifBlank { uri.host.removePrefix("www.") }.take(60),
-            license = license.ifBlank { "Unknown – streamed from source" }.take(80),
+            license = license.ifBlank { tr("Unknown – streamed from source", "غير معروف – يُعرض من المصدر") }.take(80),
             attributionUrl = u,
             downloadAllowed = downloadAllowed && (type == MediaType.VIDEO || type == MediaType.IMAGE),
             sortOrder = 100,
@@ -70,8 +75,53 @@ class ExerciseService @Inject constructor(
 
     suspend fun deleteUserMedia(id: String) = dao.deleteUserMedia(id)
 
+    /** True when the app can ask the backend for more videos. */
+    suspend fun canSearchVideos(): Boolean = backend.isConfigured()
+
+    /**
+     * Asks the backend for embeddable YouTube videos of [e] and stores the new ones, so they are
+     * there offline next time and travel with backups. Only video ids, titles and channel names are
+     * kept: playback always goes through YouTube's own player. Returns how many were added.
+     */
+    suspend fun findVideos(e: ExerciseEntity): NetResult<Int> {
+        val query = searchName(e) + " exercise proper form"
+        return when (val r = backend.searchVideos(query)) {
+            is NetResult.Ok -> {
+                val current = dao.mediaFor(e.id)
+                val existing = current.mapNotNullTo(HashSet()) { youtubeId(it.url) }
+                val now = clock.now()
+                val base = current.maxOfOrNull { it.sortOrder }?.coerceAtLeast(50) ?: 50
+                val rows = r.value.videos.filter { it.videoId !in existing }.mapIndexed { i, v ->
+                    val url = "https://www.youtube.com/watch?v=${v.videoId}"
+                    ExerciseMediaEntity(
+                        id = "yt:${e.id}:${v.videoId}",
+                        exerciseId = e.id,
+                        type = MediaType.YOUTUBE,
+                        role = MediaRole.DEMO,
+                        url = url,
+                        title = v.title.take(120),
+                        description = tr("Found by YouTube search", "من البحث في يوتيوب"),
+                        sourceName = v.channel.take(60),
+                        license = YOUTUBE_LICENSE,
+                        attributionUrl = url,
+                        downloadAllowed = false,
+                        sortOrder = base + 1 + i,
+                        isUserAdded = true,
+                        createdAt = now,
+                        updatedAt = now,
+                    )
+                }
+                if (rows.isNotEmpty()) dao.upsertMedia(rows)
+                NetResult.Ok(rows.size)
+            }
+            is NetResult.NotConfigured -> r
+            is NetResult.Offline -> r
+            is NetResult.HttpError -> r
+        }
+    }
+
     suspend fun createCustom(name: String, primary: MuscleGroup, secondary: List<MuscleGroup>, equipment: Equipment, instructions: List<String>): String {
-        require(name.isNotBlank()) { "Name is required" }
+        require(name.isNotBlank()) { tr("Name is required", "الاسم مطلوب") }
         val now = clock.now()
         val e = ExerciseEntity(
             id = "custom:" + UUID.randomUUID(),
@@ -84,17 +134,17 @@ class ExerciseService @Inject constructor(
             force = null,
             instructions = instructions.filter { it.isNotBlank() },
             startPosition = null,
-            breathing = "Exhale during the effort, inhale on the return.",
+            breathing = tr("Exhale during the effort, inhale on the return.", "ازفر أثناء الجهد، واستنشق أثناء العودة."),
             commonMistakes = emptyList(),
             correctVsIncorrect = emptyList(),
-            safetyTips = listOf("Use a load you can control through the full range of motion."),
+            safetyTips = listOf(tr("Use a load you can control through the full range of motion.", "استخدم وزنًا تتحكم به خلال المدى الكامل للحركة.")),
             defaultSets = 3, defaultRepMin = 8, defaultRepMax = 12, defaultRestSeconds = 90,
             incrementKg = equipment.defaultIncrementKg.takeIf { it > 0 },
             alternativeIds = emptyList(),
             isCustom = true,
             isCurated = false,
-            sourceName = "You",
-            sourceLicense = "Personal",
+            sourceName = tr("You", "أنت"),
+            sourceLicense = tr("Personal", "شخصي"),
             sourceUrl = null,
             createdAt = now,
             updatedAt = now,
@@ -112,6 +162,19 @@ class ExerciseService @Inject constructor(
     }
 
     companion object {
+        /**
+         * English search words for [e]. Catalog ids are the English names, so this works the same when
+         * the screen shows the Arabic name; YouTube has far more English technique videos.
+         */
+        fun searchName(e: ExerciseEntity): String =
+            if (e.isCustom) e.name else e.id.replace('_', ' ').replace('-', ' ').replace(Regex("\\s+"), " ").trim()
+
+        /** The 11-character video id of a YouTube link, or null. */
+        fun youtubeId(url: String): String? {
+            val m = Regex("(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\\.be/)([A-Za-z0-9_-]{11})").find(url)
+            return m?.groupValues?.get(1)
+        }
+
         fun classify(url: String): MediaType {
             val lower = url.lowercase()
             val host = runCatching { URI(url).host?.lowercase() }.getOrNull().orEmpty()

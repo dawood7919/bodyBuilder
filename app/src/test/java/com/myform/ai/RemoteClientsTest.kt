@@ -4,6 +4,7 @@ import com.myform.ai.data.prefs.SecureStore
 import com.myform.ai.data.remote.CoachBackendClient
 import com.myform.ai.data.remote.NetResult
 import com.myform.ai.data.remote.OpenFoodFactsClient
+import com.myform.ai.service.ExerciseService
 import com.myform.ai.domain.api.ChatRequest
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -70,7 +71,8 @@ class RemoteClientsTest {
         assertTrue(off().lookup("12") is NetResult.HttpError)
     }
 
-    private fun backend() = CoachBackendClient(http, env.json, env.settings, SecureStore(env.context))
+    private val secure by lazy { MemorySecureStore(env.context) }
+    private fun backend() = CoachBackendClient(http, env.json, env.settings, secure)
 
     @Test
     fun `coach backend reports not configured without a URL`() = runTest {
@@ -87,5 +89,44 @@ class RemoteClientsTest {
         assertEquals(500, (backend().health() as NetResult.HttpError).code)
         server.shutdown()
         assertTrue(backend().health() is NetResult.Offline)
+    }
+
+    @Test
+    fun `video search stores new embeddable videos once and keeps curated ones`() = runTest {
+        env.seeder.ensureSeeded()
+        val dao = env.db.exerciseDao()
+        val bench = dao.get("Barbell_Bench_Press_-_Medium_Grip")!!
+        val curated = dao.mediaFor(bench.id).filter { it.type == com.myform.ai.data.local.MediaType.YOUTUBE }
+        assertEquals(3, curated.size)
+        assertTrue(curated.all { ExerciseService.youtubeId(it.url) != null && !it.downloadAllowed })
+
+        val service = ExerciseService(dao, env.clock, backend())
+        assertTrue(service.findVideos(bench) is NetResult.NotConfigured)
+
+        env.settings.setAiBackendUrl(server.url("/").toString())
+        secure.put(SecureStore.AI_DEVICE_TOKEN, "device-token-0123456789abcdef")
+        val existing = ExerciseService.youtubeId(curated.first().url)
+        val body = """{"videos":[{"videoId":"$existing","title":"dup","channel":"c"},{"videoId":"abcdefghijk","title":"New one","channel":"Coach"}]}"""
+        server.enqueue(MockResponse().setBody(body))
+        assertEquals(1, (service.findVideos(bench) as NetResult.Ok).value)
+        val req = server.takeRequest()
+        assertEquals("GET", req.method)
+        assertEquals("Bearer device-token-0123456789abcdef", req.getHeader("Authorization"))
+        assertTrue(req.path!!.startsWith("/v1/videos/search?q=Barbell"))
+        val added = dao.mediaFor(bench.id).single { it.url.endsWith("abcdefghijk") }
+        assertTrue(added.isUserAdded)
+        assertEquals("Coach", added.sourceName)
+
+        server.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":"not_configured","message":"no key"}"""))
+        assertEquals(503, (service.findVideos(bench) as NetResult.HttpError).code)
+    }
+
+    @Test
+    fun `youtube ids are read from every link shape`() {
+        assertEquals("rT7DgCr-3pg", ExerciseService.youtubeId("https://www.youtube.com/watch?v=rT7DgCr-3pg"))
+        assertEquals("rT7DgCr-3pg", ExerciseService.youtubeId("https://m.youtube.com/watch?feature=x&v=rT7DgCr-3pg"))
+        assertEquals("rT7DgCr-3pg", ExerciseService.youtubeId("https://youtu.be/rT7DgCr-3pg?t=4"))
+        assertEquals("rT7DgCr-3pg", ExerciseService.youtubeId("https://www.youtube.com/shorts/rT7DgCr-3pg"))
+        assertNull(ExerciseService.youtubeId("https://example.com/watch?v=rT7DgCr-3pg"))
     }
 }

@@ -1,5 +1,6 @@
 package com.myform.ai.domain.energy
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.domain.model.GoalType
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
@@ -67,14 +68,14 @@ object AdaptiveTdeeEngine {
 
         val missing = mutableListOf<String>()
         val span = if (windowWeights.size >= 2) windowWeights.last().epochDay - windowWeights.first().epochDay else 0
-        if (span < MIN_SPAN_DAYS) missing += "at least $MIN_SPAN_DAYS days of weigh-ins (have $span)"
-        if (windowWeights.size < MIN_WEIGH_INS) missing += "at least $MIN_WEIGH_INS weigh-ins (have ${windowWeights.size})"
+        if (span < MIN_SPAN_DAYS) missing += tr("at least $MIN_SPAN_DAYS days of weigh-ins (have $span)", "قراءات وزن تغطي $MIN_SPAN_DAYS يومًا على الأقل (المتوفر $span)")
+        if (windowWeights.size < MIN_WEIGH_INS) missing += tr("at least $MIN_WEIGH_INS weigh-ins (have ${windowWeights.size})", "$MIN_WEIGH_INS قراءات وزن على الأقل (المتوفر ${windowWeights.size})")
         val loggedDaysNeeded = (WINDOW_DAYS * MIN_LOGGED_FRACTION).roundToInt()
-        if (windowIntake.size < loggedDaysNeeded) missing += "$loggedDaysNeeded fully logged days (have ${windowIntake.size})"
+        if (windowIntake.size < loggedDaysNeeded) missing += tr("$loggedDaysNeeded fully logged days (have ${windowIntake.size})", "$loggedDaysNeeded أيام مسجّلة بالكامل (المتوفر ${windowIntake.size})")
         if (missing.isNotEmpty()) {
             return CalorieAdjustment.InsufficientData(
-                "Your target stays at $currentTarget kcal. A fair adjustment needs a few weeks of data: " +
-                    missing.joinToString("; ") + ". Until then the target is the initial estimate.",
+                tr("Your target stays at $currentTarget kcal. A fair adjustment needs a few weeks of data: ", "هدفك يبقى $currentTarget سعرة. التعديل العادل يحتاج بيانات بضعة أسابيع: ") +
+                    missing.joinToString("; ") + tr(". Until then the target is the initial estimate.", ". حتى ذلك الحين يبقى الهدف هو التقدير الأولي."),
                 missing,
             )
         }
@@ -87,34 +88,34 @@ object AdaptiveTdeeEngine {
         val ideal = tdee + desiredDaily
         val rawDelta = (ideal - currentTarget).roundToInt()
         val delta = rawDelta.coerceIn(-MAX_STEP, MAX_STEP)
-        val rateText = "%+.2f kg/week".format(weeklyRate)
-        val goalText = "%+.2f kg/week".format(desiredWeeklyRateKg)
+        val rateText = tr("%+.2f kg/week", "%+.2f كجم/أسبوع").format(weeklyRate)
+        val goalText = tr("%+.2f kg/week", "%+.2f كجم/أسبوع").format(desiredWeeklyRateKg)
 
         // Tolerance band: within ±0.1 kg/week of the goal rate there is nothing to fix.
         if (abs(weeklyRate - desiredWeeklyRateKg) <= 0.1 || abs(rawDelta) < MIN_STEP) {
             return CalorieAdjustment.Keep(
-                "Over the last ${windowWeights.last().epochDay - windowWeights.first().epochDay} days your weight trend " +
-                    "moved $rateText against a goal of $goalText, eating about ${avgIntake.roundToInt()} kcal on logged days. " +
-                    "That is on track, so keep $currentTarget kcal. Estimated maintenance from your own data: $tdee kcal.",
+                tr("Over the last ${windowWeights.last().epochDay - windowWeights.first().epochDay} days your weight trend ", "خلال آخر ${windowWeights.last().epochDay - windowWeights.first().epochDay} يومًا تحرّك اتجاه وزنك ") +
+                    tr("moved $rateText against a goal of $goalText, eating about ${avgIntake.roundToInt()} kcal on logged days. ", "$rateText مقابل هدف $goalText، مع أكل حوالي ${avgIntake.roundToInt()} سعرة في الأيام المسجّلة. ") +
+                    tr("That is on track, so keep $currentTarget kcal. Estimated maintenance from your own data: $tdee kcal.", "هذا ضمن المسار، فحافظ على $currentTarget سعرة. سعرات الثبات التقديرية من بياناتك: $tdee سعرة."),
                 weeklyRate, tdee,
             )
         }
         val newTarget = EnergyCalculator.roundTo10((currentTarget + delta).toDouble())
-        val direction = if (delta > 0) "raise" else "lower"
+        val direction = if (delta > 0) tr("raise", "ترفع") else tr("lower", "تخفض")
         val why = when {
             goal == GoalType.LEAN_BULK && weeklyRate > desiredWeeklyRateKg ->
-                "You are gaining faster than needed for muscle growth, which mostly adds fat."
+                tr("You are gaining faster than needed for muscle growth, which mostly adds fat.", "وزنك يزيد أسرع مما يحتاجه بناء العضلات، والزيادة الإضافية غالبًا دهون.")
             goal == GoalType.LEAN_BULK && weeklyRate < desiredWeeklyRateKg ->
-                "You are gaining slower than the lean-bulk target, so muscle growth may be limited by energy."
+                tr("You are gaining slower than the lean-bulk target, so muscle growth may be limited by energy.", "وزنك يزيد أبطأ من هدف التضخيم النظيف، فقد يكون نمو العضلات محدودًا بنقص الطاقة.")
             goal == GoalType.CUT && weeklyRate < desiredWeeklyRateKg ->
-                "You are losing faster than planned, which risks muscle and performance."
-            goal == GoalType.CUT -> "Fat loss is slower than planned."
-            else -> "Your weight is drifting away from maintenance."
+                tr("You are losing faster than planned, which risks muscle and performance.", "وزنك ينزل أسرع من المخطط، وهذا يعرّض العضلات والأداء للخطر.")
+            goal == GoalType.CUT -> tr("Fat loss is slower than planned.", "خسارة الدهون أبطأ من المخطط.")
+            else -> tr("Your weight is drifting away from maintenance.", "وزنك يبتعد عن الثبات.")
         }
         return CalorieAdjustment.Change(
-            "$why Trend: $rateText (goal $goalText) at about ${avgIntake.roundToInt()} kcal/day. " +
-                "Estimated maintenance from your data: $tdee kcal. I suggest you $direction your target by ${abs(delta)} kcal " +
-                "to $newTarget kcal and review again in two weeks. Changes are capped at $MAX_STEP kcal per review.",
+            tr("$why Trend: $rateText (goal $goalText) at about ${avgIntake.roundToInt()} kcal/day. ", "$why الاتجاه: $rateText (الهدف $goalText) مع حوالي ${avgIntake.roundToInt()} سعرة/يوم. ") +
+                tr("Estimated maintenance from your data: $tdee kcal. I suggest you $direction your target by ${abs(delta)} kcal ", "سعرات الثبات التقديرية من بياناتك: $tdee سعرة. أقترح أن $direction هدفك بمقدار ${abs(delta)} سعرة ") +
+                tr("to $newTarget kcal and review again in two weeks. Changes are capped at $MAX_STEP kcal per review.", "إلى $newTarget سعرة، ونراجع مرة أخرى بعد أسبوعين. التغيير لا يتجاوز $MAX_STEP سعرة في كل مراجعة."),
             newTarget, delta, weeklyRate, tdee,
         )
     }

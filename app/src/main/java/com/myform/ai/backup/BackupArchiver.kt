@@ -1,5 +1,6 @@
 package com.myform.ai.backup
 
+import com.myform.ai.domain.i18n.tr
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteConstraintException
@@ -88,13 +89,13 @@ data class RestoreReport(
 ) {
     val summary: String
         get() = buildString {
-            append("$inserted added, $replaced updated, $identical already up to date")
-            if (keptLocalNewer > 0) append(", $keptLocalNewer kept because this phone had newer edits")
-            if (deleted > 0) append(", $deleted removed")
-            append(". Photos: $photosRestored restored")
-            if (photosMissing > 0) append(", $photosMissing could not be restored")
+            append(tr("$inserted added, $replaced updated, $identical already up to date", "أُضيف $inserted، حُدّث $replaced، و$identical محدّث مسبقًا"))
+            if (keptLocalNewer > 0) append(tr(", $keptLocalNewer kept because this phone had newer edits", "، وأُبقي $keptLocalNewer لأن تعديلات هذا الجوال أحدث"))
+            if (deleted > 0) append(tr(", $deleted removed", "، وحُذف $deleted"))
+            append(tr(". Photos: $photosRestored restored", ". الصور: استُرجعت $photosRestored"))
+            if (photosMissing > 0) append(tr(", $photosMissing could not be restored", "، وتعذّر استرجاع $photosMissing"))
             append('.')
-            if (skipped.isNotEmpty()) append(" ${skipped.size} rows were skipped (see details).")
+            if (skipped.isNotEmpty()) append(tr(" ${skipped.size} rows were skipped (see details).", " تم تخطّي ${skipped.size} سجل (راجع التفاصيل)."))
         }
 }
 
@@ -215,7 +216,7 @@ class BackupArchiver @Inject constructor(
             BackupValidator.check(manifest, MyFormDatabase.VERSION)
             val sdb = db.openHelper.readableDatabase
             val counts = manifest.tables.map { entry ->
-                val bytes = zip.bytes(entry.file) ?: throw BackupValidationException("Missing ${entry.file} in backup")
+                val bytes = zip.bytes(entry.file) ?: throw BackupValidationException(tr("Missing ${entry.file} in backup", "الملف ${entry.file} مفقود من النسخة"))
                 BackupValidator.verifyTable(entry, bytes)
                 val local = if (entry.name == SETTINGS_TABLE || !tableExists(sdb, entry.name)) 0 else {
                     val filter = BackupTables.ALL.firstOrNull { it.name == entry.name }?.filter?.let { " WHERE $it" } ?: ""
@@ -228,11 +229,11 @@ class BackupArchiver @Inject constructor(
     }
 
     private fun readManifest(zip: ZipFile): BackupManifest {
-        val bytes = zip.bytes(BackupFormat.MANIFEST) ?: throw BackupValidationException("This file is not a MyForm AI backup (no manifest).")
+        val bytes = zip.bytes(BackupFormat.MANIFEST) ?: throw BackupValidationException(tr("This file is not a MyForm AI backup (no manifest).", "هذا الملف ليس نسخة احتياطية من MyForm AI (لا يوجد ملف بيان)."))
         return try {
             json.decodeFromString(BackupManifest.serializer(), String(bytes))
         } catch (e: Exception) {
-            throw BackupValidationException("The backup manifest is unreadable.")
+            throw BackupValidationException(tr("The backup manifest is unreadable.", "ملف بيان النسخة غير قابل للقراءة."))
         }
     }
 

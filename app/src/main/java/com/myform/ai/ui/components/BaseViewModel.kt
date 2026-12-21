@@ -1,5 +1,6 @@
 package com.myform.ai.ui.components
 
+import com.myform.ai.domain.i18n.tr
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +37,7 @@ abstract class BaseViewModel : ViewModel() {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            _message.value = e.message ?: "Something went wrong"
+            _message.value = e.message ?: tr("Something went wrong", "حدث خطأ ما")
         } finally {
             if (showBusy) _busy.value = false
         }

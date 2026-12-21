@@ -1,20 +1,33 @@
 package com.myform.ai.domain.nutrition
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.domain.model.DietaryPreference
 import com.myform.ai.domain.model.MealType
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Nutrients per 100 g, looked up by food name from the app's food table. */
+/**
+ * Nutrients per 100 g from the app's food table. [name] is what the user sees (it may be Arabic);
+ * [key] is the language-independent name the meal templates refer to (the English reference name).
+ */
 @Serializable
-data class FoodNutrients(val name: String, val kcal: Double, val protein: Double, val carbs: Double, val fat: Double, val fiber: Double = 0.0)
+data class FoodNutrients(
+    val name: String, val kcal: Double, val protein: Double, val carbs: Double, val fat: Double, val fiber: Double = 0.0,
+    val key: String = name,
+)
+
+/** Language-independent lookup key for a food name: lower-case letters and digits only, at most 40 chars. */
+fun foodKey(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }.take(40)
 
 enum class Role { PROTEIN, CARB, FAT, VEG, FRUIT }
 
 enum class FoodTag { POULTRY, RED_MEAT, PORK, FISH, DAIRY, EGG, GLUTEN, NUTS }
 
-enum class Budget(val maxTier: Int) { LOW(1), MEDIUM(2), HIGH(3) }
+enum class Budget(val maxTier: Int, private val en: String, private val ar: String) {
+    LOW(1, "Low", "منخفضة"), MEDIUM(2, "Medium", "متوسطة"), HIGH(3, "High", "مرتفعة");
+    val label: String get() = com.myform.ai.domain.i18n.tr(en, ar)
+}
 
 data class Ingredient(val food: String, val grams: Double, val role: Role, val tags: Set<FoodTag> = emptySet())
 
@@ -36,15 +49,19 @@ data class PlannerRequest(
     val diet: DietaryPreference = DietaryPreference.NONE,
     val budget: Budget = Budget.MEDIUM,
     val maxCookMinutes: Int = 30,
-    /** Lower-cased food names the user has at home; empty means "anything". */
+    /** Lower-cased words naming foods the user has at home (matched against shown and reference names); empty means "anything". */
     val availableFoods: Set<String> = emptySet(),
-    /** Lower-cased food names to avoid (dislikes, allergies). */
+    /** Lower-cased words naming foods to avoid (dislikes, allergies). */
     val excludedFoods: Set<String> = emptySet(),
     val seed: Long = 0,
 )
 
 @Serializable
-data class PlannedItem(val food: String, val grams: Double, val kcal: Double, val protein: Double, val carbs: Double, val fat: Double)
+data class PlannedItem(
+    val food: String, val grams: Double, val kcal: Double, val protein: Double, val carbs: Double, val fat: Double,
+    /** [foodKey] of the food table entry, so the meal can be logged whatever language the names are in. */
+    val key: String = foodKey(food),
+)
 
 @Serializable
 data class PlannedMeal(
@@ -85,16 +102,19 @@ data class MealPlan(val slots: List<PlanSlot>, val targetKcal: Int, val targetPr
  * clamped to sensible ranges, so the totals are close to — not exactly — the targets, and the plan says so.
  */
 class MealPlanner(foods: List<FoodNutrients>, private val templates: List<MealTemplate> = MealTemplates.ALL) {
-    private val table = foods.associateBy { it.name.lowercase() }
+    private val table = foods.associateBy { foodKey(it.key) }
 
     fun plan(req: PlannerRequest): MealPlan {
         val notes = mutableListOf<String>()
         val slots = SHARES.mapNotNull { (slot, share) ->
             val candidates = templates
-                .filter { it.slot == slot && fits(it, req) && it.ingredients.all { i -> table.containsKey(i.food.lowercase()) } }
+                .filter { it.slot == slot && fits(it, req) && it.ingredients.all { i -> table.containsKey(foodKey(i.food)) } }
                 .let { rotate(it, req.seed + slot.ordinal) }
             if (candidates.isEmpty()) {
-                notes += "No ${slot.label.lowercase()} template matches your filters — try relaxing cooking time, budget or ingredients."
+                notes += tr(
+                    "No ${slot.label.lowercase()} template matches your filters — try relaxing cooking time, budget or ingredients.",
+                    "لا توجد وجبة ${slot.label} تناسب اختياراتك — جرّب زيادة وقت الطبخ أو الميزانية أو تقليل المكوّنات المستبعدة.",
+                )
                 return@mapNotNull null
             }
             val kcal = req.calories * share
@@ -106,22 +126,28 @@ class MealPlanner(foods: List<FoodNutrients>, private val templates: List<MealTe
             val total = slots.sumOf { it.chosen.kcal }
             val prot = slots.sumOf { it.chosen.protein }
             if (abs(total - req.calories) > req.calories * 0.07) {
-                notes += "Portions were capped to realistic sizes, so this plan gives ${total.roundToInt()} kcal versus your ${req.calories} kcal target. Adjust a portion or add a snack."
+                notes += tr(
+                    "Portions were capped to realistic sizes, so this plan gives ${total.roundToInt()} kcal versus your ${req.calories} kcal target. Adjust a portion or add a snack.",
+                    "الكميات محدودة بأحجام واقعية، لذلك تعطي هذه الخطة ${total.roundToInt()} سعرة مقابل هدفك ${req.calories} سعرة. عدّل كمية أو أضف وجبة خفيفة.",
+                )
             }
             if (prot < req.proteinG * 0.9) {
-                notes += "Protein lands at ${prot.roundToInt()} g versus ${req.proteinG} g. A serving of Greek yogurt, cottage cheese or a protein shake closes the gap."
+                notes += tr(
+                    "Protein lands at ${prot.roundToInt()} g versus ${req.proteinG} g. A serving of Greek yogurt, cottage cheese or a protein shake closes the gap.",
+                    "البروتين ${prot.roundToInt()} جم مقابل ${req.proteinG} جم. حصة زبادي يوناني أو جبن قريش أو مخفوق بروتين تسد الفرق.",
+                )
             }
         }
-        notes += "Nutrition values are estimates from reference data; weigh food for accuracy."
+        notes += tr("Nutrition values are estimates from reference data; weigh food for accuracy.", "القيم الغذائية تقديرية من بيانات مرجعية؛ زِن الطعام لدقة أكبر.")
         return MealPlan(slots, req.calories, req.proteinG, notes)
     }
 
     private fun fits(t: MealTemplate, req: PlannerRequest): Boolean {
         if (t.cookMinutes > req.maxCookMinutes) return false
         if (t.costTier > req.budget.maxTier) return false
-        if (t.ingredients.any { it.food.lowercase() in req.excludedFoods }) return false
+        if (t.ingredients.any { mentions(it, req.excludedFoods) }) return false
         if (req.availableFoods.isNotEmpty() &&
-            !t.ingredients.filter { it.role == Role.PROTEIN || it.role == Role.CARB }.all { it.food.lowercase() in req.availableFoods }
+            !t.ingredients.filter { it.role == Role.PROTEIN || it.role == Role.CARB }.all { mentions(it, req.availableFoods) }
         ) return false
         val tags = t.tags
         return when (req.diet) {
@@ -135,6 +161,13 @@ class MealPlanner(foods: List<FoodNutrients>, private val templates: List<MealTe
         }
     }
 
+    /** True when one of the user's words appears in the ingredient's reference name or its shown (possibly Arabic) name. */
+    private fun mentions(i: Ingredient, words: Set<String>): Boolean {
+        if (words.isEmpty()) return false
+        val names = listOfNotNull(i.food.lowercase(), table[foodKey(i.food)]?.name?.lowercase())
+        return words.any { w -> w.isNotBlank() && names.any { n -> n.contains(w.trim()) } }
+    }
+
     private fun <T> rotate(list: List<T>, seed: Long): List<T> {
         if (list.size < 2) return list
         val k = Math.floorMod(seed, list.size.toLong()).toInt()
@@ -142,7 +175,7 @@ class MealPlanner(foods: List<FoodNutrients>, private val templates: List<MealTe
     }
 
     internal fun scale(t: MealTemplate, targetKcal: Double, targetProtein: Double): PlannedMeal {
-        fun sum(items: List<Ingredient>, f: (FoodNutrients) -> Double) = items.sumOf { f(table.getValue(it.food.lowercase())) * it.grams / 100.0 }
+        fun sum(items: List<Ingredient>, f: (FoodNutrients) -> Double) = items.sumOf { f(table.getValue(foodKey(it.food))) * it.grams / 100.0 }
         val p = t.ingredients.filter { it.role == Role.PROTEIN }
         val o = t.ingredients.filter { it.role != Role.PROTEIN }
         val pP = sum(p) { it.protein }; val kP = sum(p) { it.kcal }
@@ -164,10 +197,11 @@ class MealPlanner(foods: List<FoodNutrients>, private val templates: List<MealTe
             val s = if (ing.role == Role.PROTEIN) sP else sO
             val step = if (ing.role == Role.FAT) 1.0 else 5.0
             val g = (ing.grams * s / step).roundToInt().coerceAtLeast(1) * step
-            val n = table.getValue(ing.food.lowercase())
-            PlannedItem(n.name, g, n.kcal * g / 100, n.protein * g / 100, n.carbs * g / 100, n.fat * g / 100)
+            val n = table.getValue(foodKey(ing.food))
+            PlannedItem(n.name, g, n.kcal * g / 100, n.protein * g / 100, n.carbs * g / 100, n.fat * g / 100, foodKey(n.key))
         }
-        return PlannedMeal(t.id, t.slot, t.title, t.method, t.cookMinutes, items)
+        val ar = MealTemplates.ARABIC[t.id]
+        return PlannedMeal(t.id, t.slot, tr(t.title, ar?.first ?: t.title), tr(t.method, ar?.second ?: t.method), t.cookMinutes, items)
     }
 
     companion object {
@@ -178,8 +212,35 @@ class MealPlanner(foods: List<FoodNutrients>, private val templates: List<MealTe
     }
 }
 
-/** Built-in meal ideas. Food names must match the bundled food table exactly. */
+/** Built-in meal ideas. Food names must match the bundled food table's English reference names. */
 object MealTemplates {
+    /** Arabic title and method per template id. */
+    val ARABIC: Map<String, Pair<String, String>> = mapOf(
+        "b_oats_yogurt" to ("شوفان بالبروتين مع موز" to "اطبخ الشوفان بالماء، وأضف فوقه الزبادي والموز المقطّع وزبدة الفول السوداني."),
+        "b_eggs_toast" to ("بيض على توست قمح كامل" to "اخفق البيض وبياض البيض في الزيت؛ وقدّمه على التوست مع شرائح الطماطم."),
+        "b_ful" to ("فول مدمس مع بيض وخبز" to "سخّن الفول واهرسه مع الليمون والكمون وزيت الزيتون؛ وقدّمه مع بيض مسلوق وخبز وخيار."),
+        "b_cottage_fruit" to ("جبن قريش مع توت وشوفان" to "طبق جبن قريش مع التوت والشوفان والجوز المفروم."),
+        "b_tofu_scramble" to ("توفو مخفوق مع توست" to "فتّت التوفو في زيت ساخن مع الفطر والسبانخ، وتبّله بالكركم؛ وقدّمه مع التوست."),
+        "b_soy_oats" to ("شوفان بحليب الصويا مع الشيا" to "اطبخ الشوفان بحليب الصويا، وأضف بذور الشيا والفراولة."),
+        "l_chicken_rice" to ("دجاج مع رز وبروكلي" to "اشوِ الدجاج أو اطبخه في المقلاة، واطهُ البروكلي على البخار، وقدّمه فوق الرز مع قليل من الزيت."),
+        "l_tuna_pasta" to ("سلطة مكرونة بالتونة" to "اخلط المكرونة المطبوخة مع التونة والخضار المقطّعة وزيت الزيتون والليمون."),
+        "l_beef_potato" to ("لحم قليل الدهن مع بطاطس وفاصوليا خضراء" to "حمّر اللحم مع البصل والبهارات؛ وقدّمه مع بطاطس مسلوقة وفاصوليا خضراء."),
+        "l_lentil_bowl" to ("طبق عدس ورز وبيض" to "على طريقة الكشري: عدس ورز مع بصل محمّر، وفوقه بيض مسلوق."),
+        "l_chickpea_tofu" to ("طبق كينوا بالحمص والتوفو" to "حمّص مكعبات التوفو والحمص في الفرن؛ وقدّمها فوق الكينوا والسبانخ مع صلصة الطحينة والليمون."),
+        "l_salmon_quinoa" to ("سلمون مع كينوا وخضار" to "اخبز السلمون على 200 °م لمدة 12–15 دقيقة؛ وقدّمه مع الكينوا وسلطة خضراء."),
+        "d_chicken_sweetpotato" to ("أفخاذ دجاج مع بطاطا حلوة" to "حمّر أفخاذ الدجاج وقطع البطاطا الحلوة والكوسة في صينية واحدة بالفرن."),
+        "d_fish_couscous" to ("سمك أبيض مع كسكس وخضار" to "اطبخ السمك في المقلاة؛ واطهُ الكسكس على البخار واخلطه مع الجزر والفلفل المشوّحين."),
+        "d_steak_rice" to ("ستيك لحم مع رز وفطر" to "اشوِ الستيك حسب رغبتك؛ وشوّح الفطر وقدّمه مع الرز."),
+        "d_bean_chili" to ("تشيلي بالفاصوليا السوداء وبياض البيض" to "اطبخ الفاصوليا مع الطماطم والبصل وبهارات التشيلي على نار هادئة، ثم أضف بياض البيض حتى يتماسك؛ وقدّمه مع الرز."),
+        "d_tofu_stirfry" to ("توفو وإدامامي سوتيه" to "شوّح التوفو والإدامامي والبروكلي مع صويا صوص وثوم؛ وقدّمه مع رز بني."),
+        "d_shrimp_pasta" to ("مكرونة بالجمبري والطماطم" to "شوّح الجمبري مع الثوم والطماطم المقطّعة؛ واخلطه مع المكرونة."),
+        "s_yogurt_fruit" to ("زبادي يوناني مع فاكهة" to "زبادي مع تفاحة مقطّعة وحبات لوز."),
+        "s_shake" to ("مخفوق بروتين وموزة" to "اخلط الواي بروتين مع الحليب، وكُل الموزة معه."),
+        "s_hummus_veg" to ("حمص مع خبز وخضار" to "اغمس الخبز وأصابع الخضار في الحمص."),
+        "s_eggs_fruit" to ("بيض مسلوق وبرتقالة" to "بيضتان مسلوقتان مع برتقالة."),
+        "s_edamame" to ("إدامامي وتمر" to "إدامامي على البخار مع ملح، وتمرتان للحلا."),
+    )
+
     private fun i(food: String, g: Double, role: Role, vararg tags: FoodTag) = Ingredient(food, g, role, tags.toSet())
     private val B = MealType.BREAKFAST
     private val L = MealType.LUNCH

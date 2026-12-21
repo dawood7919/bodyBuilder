@@ -1,5 +1,6 @@
 package com.myform.ai.media
 
+import com.myform.ai.domain.i18n.tr
 import android.content.Context
 import android.os.StatFs
 import androidx.hilt.work.HiltWorker
@@ -117,7 +118,7 @@ class MediaDownloadWorker @AssistedInject constructor(
             if (isStopped) break
             val media = dao.media(d.mediaId)
             if (media == null || !media.downloadAllowed) {
-                dao.upsertDownload(d.copy(status = DownloadStatus.FAILED, error = "Download not permitted for this item", updatedAt = now()))
+                dao.upsertDownload(d.copy(status = DownloadStatus.FAILED, error = tr("Download not permitted for this item", "التنزيل غير مسموح لهذا العنصر"), updatedAt = now()))
                 continue
             }
             dao.upsertDownload(d.copy(status = DownloadStatus.DOWNLOADING, updatedAt = now()))
@@ -133,7 +134,7 @@ class MediaDownloadWorker @AssistedInject constructor(
                     dao.upsertDownload(d.copy(status = DownloadStatus.DONE, localPath = target.path, sizeBytes = target.length(), downloadedAt = now(), error = null, updatedAt = now()))
                 }
             } catch (e: HttpFailure) {
-                dao.upsertDownload(d.copy(status = DownloadStatus.FAILED, error = "Server returned ${e.code}", updatedAt = now()))
+                dao.upsertDownload(d.copy(status = DownloadStatus.FAILED, error = tr("Server returned ${e.code}", "ردّ الخادم بالرمز ${e.code}"), updatedAt = now()))
             } catch (e: IOException) {
                 transient = true
                 dao.upsertDownload(d.copy(status = DownloadStatus.QUEUED, error = e.message, updatedAt = now()))

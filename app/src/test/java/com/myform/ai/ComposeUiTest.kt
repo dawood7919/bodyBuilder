@@ -20,6 +20,8 @@ import org.robolectric.annotation.Config
 class ComposeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @org.junit.Before fun english() = useEnglish()
+
     @Test
     fun `weight dialog only saves plausible values`() {
         var saved: Double? = null

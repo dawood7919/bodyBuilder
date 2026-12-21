@@ -20,7 +20,7 @@ Room database `myform.db`, schema version **1** (`MyFormDatabase.VERSION`). The 
 | `fitness_goal` | Goal type, target weight, weekly rate, phase; one active | profile (cascade) | profileId |
 | `nutrition_target` | Calories/macros/water from a day onward, with source (ESTIMATE / ADAPTIVE / MANUAL) and rationale | profile (cascade) | profileId+day |
 | `exercise` | Catalogue + custom exercises: muscles, equipment, instructions, breathing, mistakes, safety, defaults, alternatives, source and licence | — | name, primaryMuscle |
-| `exercise_media` | Images and user-added video/guide links with source, licence, `downloadAllowed` | exercise (cascade) | exerciseId |
+| `exercise_media` | Images, YouTube videos (bundled, found by search or added by you) and other links with source, licence, `downloadAllowed`; rows with `isUserAdded = 1` (your links and search results) are backed up | exercise (cascade) | exerciseId |
 | `downloaded_media` | Offline copies: path, size, status | media (cascade) | mediaId (unique) |
 | `workout_program` | Programs; one active, others archived | profile (cascade) | profileId |
 | `workout_day` | Days of a program with optional weekday | program (cascade) | programId |

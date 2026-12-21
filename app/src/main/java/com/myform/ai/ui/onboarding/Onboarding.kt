@@ -1,5 +1,6 @@
 package com.myform.ai.ui.onboarding
 
+import com.myform.ai.domain.i18n.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,7 +103,7 @@ class OnboardingViewModel @Inject constructor(
 
     fun finish(onDone: () -> Unit) = launchSafe(showBusy = true) {
         val f = _form.value
-        val input = f.energyInput() ?: error("Please complete your basic details")
+        val input = f.energyInput() ?: error(tr("Please complete your basic details", "من فضلك أكمل بياناتك الأساسية"))
         val m = BodyMeasurementEntity(
             profileId = "", epochDay = 0,
             waistCm = f.waist.toDecimal(), chestCm = f.chest.toDecimal(), shouldersCm = f.shoulders.toDecimal(),
@@ -158,16 +159,16 @@ fun OnboardingScreen(nav: NavController, vm: OnboardingViewModel = hiltViewModel
                 }
             }
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (step > 0) OutlinedButton(onClick = { step-- }) { Text("Back") }
+                if (step > 0) OutlinedButton(onClick = { step-- }) { Text(tr("Back", "رجوع")) }
                 Spacer(Modifier.weight(1f))
-                if (step == 5) TextButton(onClick = { step++ }) { Text("Skip") }
+                if (step == 5) TextButton(onClick = { step++ }) { Text(tr("Skip", "تخطي")) }
                 if (step < STEPS - 1) {
-                    Button(onClick = { step++ }, enabled = canNext) { Text("Next") }
+                    Button(onClick = { step++ }, enabled = canNext) { Text(tr("Next", "التالي")) }
                 } else {
                     Button(
                         onClick = { vm.finish { nav.navigate(R0.HOME) { popUpTo(R0.ONBOARDING) { inclusive = true } } } },
                         enabled = !busy && f.basicsValid(),
-                    ) { Text(if (busy) "Setting up…" else "Create my plan") }
+                    ) { Text(if (busy) tr("Setting up…", "جارٍ الإعداد…") else tr("Create my plan", "أنشئ خطتي")) }
                 }
             }
         }
@@ -192,109 +193,109 @@ private fun <T> Choices(options: List<T>, selected: T?, label: (T) -> String, on
 @Composable
 private fun Welcome(f: OnboardingForm, vm: OnboardingViewModel) {
     Text("MyForm AI", style = MaterialTheme.typography.displayMedium, color = Fit.colors.accent)
-    Title("Your personal coach", "A few questions build your training plan, calorie targets and tracking. Everything stays editable later, and optional questions can be skipped.")
-    OutlinedTextField(f.name, { v -> vm.update { it.copy(name = v.take(40)) } }, label = { Text("Name or nickname (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    InfoNote("Your data is stored on this phone. Nothing is uploaded unless you turn on cloud backup or the AI coach, each with its own consent.")
+    Title(tr("Your personal coach", "مدربك الشخصي"), tr("A few questions build your training plan, calorie targets and tracking. Everything stays editable later, and optional questions can be skipped.", "بضعة أسئلة لبناء خطة تمرينك وأهداف السعرات والمتابعة. كل شيء قابل للتعديل لاحقًا، والأسئلة الاختيارية يمكن تخطيها."))
+    OutlinedTextField(f.name, { v -> vm.update { it.copy(name = v.take(40)) } }, label = { Text(tr("Name or nickname (optional)", "الاسم أو اللقب (اختياري)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    InfoNote(tr("Your data is stored on this phone. Nothing is uploaded unless you turn on cloud backup or the AI coach, each with its own consent.", "بياناتك محفوظة على هذا الجوال. لا يُرفع أي شيء إلا إذا فعّلت النسخ السحابي أو المدرب الذكي، ولكل منهما موافقة مستقلة."))
 }
 
 @Composable
 private fun Basics(f: OnboardingForm, vm: OnboardingViewModel) {
-    Title("About you", "Used by the Mifflin-St Jeor equation to estimate your energy needs.")
-    Text("Sex (for the metabolic equation)", style = MaterialTheme.typography.labelLarge)
-    Choices(Sex.entries, f.sex, { if (it == Sex.MALE) "Male" else "Female" }) { s -> vm.update { it.copy(sex = s) } }
-    NumberField(f.age, { v -> vm.update { it.copy(age = v) } }, "Age", suffix = "years", decimal = false, modifier = Modifier.fillMaxWidth())
-    NumberField(f.height, { v -> vm.update { it.copy(height = v) } }, "Height", suffix = "cm", modifier = Modifier.fillMaxWidth())
-    NumberField(f.weight, { v -> vm.update { it.copy(weight = v) } }, "Current weight", suffix = "kg", modifier = Modifier.fillMaxWidth())
-    if (!f.basicsValid()) Text("Choose your sex and enter age, height and weight to continue.", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
+    Title(tr("About you", "عنك"), tr("Used by the Mifflin-St Jeor equation to estimate your energy needs.", "تُستخدم في معادلة Mifflin-St Jeor لتقدير احتياجك من الطاقة."))
+    Text(tr("Sex (for the metabolic equation)", "الجنس (لمعادلة الحرق)"), style = MaterialTheme.typography.labelLarge)
+    Choices(Sex.entries, f.sex, { if (it == Sex.MALE) tr("Male", "ذكر") else tr("Female", "أنثى") }) { s -> vm.update { it.copy(sex = s) } }
+    NumberField(f.age, { v -> vm.update { it.copy(age = v) } }, tr("Age", "العمر"), suffix = tr("years", "سنة"), decimal = false, modifier = Modifier.fillMaxWidth())
+    NumberField(f.height, { v -> vm.update { it.copy(height = v) } }, tr("Height", "الطول"), suffix = tr("cm", "سم"), modifier = Modifier.fillMaxWidth())
+    NumberField(f.weight, { v -> vm.update { it.copy(weight = v) } }, tr("Current weight", "الوزن الحالي"), suffix = tr("kg", "كجم"), modifier = Modifier.fillMaxWidth())
+    if (!f.basicsValid()) Text(tr("Choose your sex and enter age, height and weight to continue.", "اختر الجنس وأدخل العمر والطول والوزن للمتابعة."), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted)
 }
 
 @Composable
 private fun Training(f: OnboardingForm, vm: OnboardingViewModel) {
-    Title("Training", "Your program and weight recommendations adapt to this.")
-    Text("Experience", style = MaterialTheme.typography.labelLarge)
+    Title(tr("Training", "التمرين"), tr("Your program and weight recommendations adapt to this.", "برنامجك وتوصيات الأوزان تتكيف على هذا."))
+    Text(tr("Experience", "الخبرة"), style = MaterialTheme.typography.labelLarge)
     Choices(Experience.entries, f.experience, { it.label }) { e -> vm.update { it.copy(experience = e) } }
-    Text("Training days per week", style = MaterialTheme.typography.labelLarge)
+    Text(tr("Training days per week", "أيام التمرين في الأسبوع"), style = MaterialTheme.typography.labelLarge)
     Choices((2..6).toList(), f.days, { "$it" }) { d -> vm.update { it.copy(days = d) } }
-    Text("Where do you train?", style = MaterialTheme.typography.labelLarge)
+    Text(tr("Where do you train?", "وين تتمرن؟"), style = MaterialTheme.typography.labelLarge)
     Choices(TrainingLocation.entries, f.location, {
-        when (it) { TrainingLocation.COMMERCIAL_GYM -> "Commercial gym"; TrainingLocation.HOME_DUMBBELLS -> "Home – dumbbells"; TrainingLocation.HOME_BODYWEIGHT -> "Home – bodyweight" }
+        it.label
     }) { l -> vm.update { it.copy(location = l) } }
-    InfoNote("You'll start with a 4-day Upper/Lower split (Mon, Tue, Thu, Fri). Change days and exercises any time under Workout.")
+    InfoNote(tr("You'll start with a 4-day Upper/Lower split (Mon, Tue, Thu, Fri). Change days and exercises any time under Workout.", "ستبدأ بنظام علوي/سفلي 4 أيام (الإثنين، الثلاثاء، الخميس، الجمعة). غيّر الأيام والتمارين في أي وقت من قسم التمرين."))
 }
 
 @Composable
 private fun Goal(f: OnboardingForm, vm: OnboardingViewModel) {
-    Title("Goal", "Natural, sustainable progress: build muscle while limiting fat gain.")
+    Title(tr("Goal", "الهدف"), tr("Natural, sustainable progress: build muscle while limiting fat gain.", "تقدم طبيعي ومستدام: بناء العضل مع الحد من زيادة الدهون."))
     Choices(GoalType.entries, f.goal, { it.label }) { g -> vm.update { it.copy(goal = g) } }
-    NumberField(f.targetWeight, { v -> vm.update { it.copy(targetWeight = v) } }, "Target weight (optional)", suffix = "kg", modifier = Modifier.fillMaxWidth())
+    NumberField(f.targetWeight, { v -> vm.update { it.copy(targetWeight = v) } }, tr("Target weight (optional)", "الوزن المستهدف (اختياري)"), suffix = tr("kg", "كجم"), modifier = Modifier.fillMaxWidth())
     InfoNote(
         when (f.goal) {
-            GoalType.LEAN_BULK -> "A small surplus aimed at ~0.25–0.5 % of body weight per month for beginners gains muscle while keeping fat gain low."
-            GoalType.RECOMP -> "Eating near maintenance with high protein lets beginners build muscle and lose fat slowly."
-            GoalType.MAINTAIN -> "Calories at maintenance; training keeps driving strength."
-            GoalType.CUT -> "A moderate deficit (~0.5 % body weight per week) with high protein to keep muscle."
+            GoalType.LEAN_BULK -> tr("A small surplus aimed at ~0.25–0.5 % of body weight per month for beginners gains muscle while keeping fat gain low.", "فائض بسيط يستهدف زيادة ~0.25–0.5٪ من وزن الجسم شهريًا للمبتدئين، يبني العضل مع إبقاء زيادة الدهون منخفضة.")
+            GoalType.RECOMP -> tr("Eating near maintenance with high protein lets beginners build muscle and lose fat slowly.", "الأكل قريبًا من سعرات الثبات مع بروتين عالٍ يسمح للمبتدئ ببناء العضل وخسارة الدهون ببطء.")
+            GoalType.MAINTAIN -> tr("Calories at maintenance; training keeps driving strength.", "سعرات عند الثبات، والتمرين يستمر في رفع القوة.")
+            GoalType.CUT -> tr("A moderate deficit (~0.5 % body weight per week) with high protein to keep muscle.", "عجز معتدل (~0.5٪ من وزن الجسم أسبوعيًا) مع بروتين عالٍ للحفاظ على العضل.")
         },
     )
 }
 
 @Composable
 private fun Lifestyle(f: OnboardingForm, vm: OnboardingViewModel) {
-    Title("Lifestyle & diet", "Daily movement outside the gym matters as much as training for calorie needs.")
-    Text("Activity outside training", style = MaterialTheme.typography.labelLarge)
+    Title(tr("Lifestyle & diet", "نمط الحياة والأكل"), tr("Daily movement outside the gym matters as much as training for calorie needs.", "الحركة اليومية خارج النادي مهمة لاحتياج السعرات بقدر أهمية التمرين."))
+    Text(tr("Activity outside training", "النشاط خارج التمرين"), style = MaterialTheme.typography.labelLarge)
     Choices(ActivityLevel.entries, f.activity, { it.label }) { a -> vm.update { it.copy(activity = a) } }
-    NumberField(f.steps, { v -> vm.update { it.copy(steps = v) } }, "Average daily steps (optional)", decimal = false, modifier = Modifier.fillMaxWidth())
-    Text("Dietary preference", style = MaterialTheme.typography.labelLarge)
-    Choices(DietaryPreference.entries, f.diet, { it.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase) }) { d -> vm.update { it.copy(diet = d) } }
+    NumberField(f.steps, { v -> vm.update { it.copy(steps = v) } }, tr("Average daily steps (optional)", "متوسط الخطوات اليومية (اختياري)"), decimal = false, modifier = Modifier.fillMaxWidth())
+    Text(tr("Dietary preference", "تفضيل غذائي"), style = MaterialTheme.typography.labelLarge)
+    Choices(DietaryPreference.entries, f.diet, { it.label }) { d -> vm.update { it.copy(diet = d) } }
 }
 
 @Composable
 private fun Measurements(f: OnboardingForm, vm: OnboardingViewModel) {
-    Title("Starting measurements", "Optional. Measure relaxed, tape level and snug, not tight.")
+    Title(tr("Starting measurements", "القياسات الأولية"), tr("Optional. Measure relaxed, tape level and snug, not tight.", "اختياري. قِس وأنت مرتاح، والشريط مستوٍ وملامس بدون شد."))
     @Composable
     fun row(a: String, av: String, sa: (String) -> Unit, b: String, bv: String, sb: (String) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(av, sa, a, suffix = "cm", modifier = Modifier.weight(1f))
-            NumberField(bv, sb, b, suffix = "cm", modifier = Modifier.weight(1f))
+            NumberField(av, sa, a, suffix = tr("cm", "سم"), modifier = Modifier.weight(1f))
+            NumberField(bv, sb, b, suffix = tr("cm", "سم"), modifier = Modifier.weight(1f))
         }
     }
-    row("Waist (navel)", f.waist, { v -> vm.update { it.copy(waist = v) } }, "Chest", f.chest, { v -> vm.update { it.copy(chest = v) } })
-    row("Shoulders", f.shoulders, { v -> vm.update { it.copy(shoulders = v) } }, "Neck", f.neck, { v -> vm.update { it.copy(neck = v) } })
-    row("Right arm", f.armR, { v -> vm.update { it.copy(armR = v) } }, "Left arm", f.armL, { v -> vm.update { it.copy(armL = v) } })
-    row("Right thigh", f.thighR, { v -> vm.update { it.copy(thighR = v) } }, "Left thigh", f.thighL, { v -> vm.update { it.copy(thighL = v) } })
-    NumberField(f.hip, { v -> vm.update { it.copy(hip = v) } }, "Hips", suffix = "cm", modifier = Modifier.fillMaxWidth())
+    row(tr("Waist (navel)", "الخصر (عند السرة)"), f.waist, { v -> vm.update { it.copy(waist = v) } }, tr("Chest", "الصدر"), f.chest, { v -> vm.update { it.copy(chest = v) } })
+    row(tr("Shoulders", "الأكتاف"), f.shoulders, { v -> vm.update { it.copy(shoulders = v) } }, tr("Neck", "الرقبة"), f.neck, { v -> vm.update { it.copy(neck = v) } })
+    row(tr("Right arm", "الذراع اليمنى"), f.armR, { v -> vm.update { it.copy(armR = v) } }, tr("Left arm", "الذراع اليسرى"), f.armL, { v -> vm.update { it.copy(armL = v) } })
+    row(tr("Right thigh", "الفخذ الأيمن"), f.thighR, { v -> vm.update { it.copy(thighR = v) } }, tr("Left thigh", "الفخذ الأيسر"), f.thighL, { v -> vm.update { it.copy(thighL = v) } })
+    NumberField(f.hip, { v -> vm.update { it.copy(hip = v) } }, tr("Hips", "الورك"), suffix = tr("cm", "سم"), modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
 private fun Review(f: OnboardingForm) {
-    Title("Your starting plan", "Calculated from your answers.")
+    Title(tr("Your starting plan", "خطتك المبدئية"), tr("Calculated from your answers.", "محسوبة من إجاباتك."))
     val input = f.energyInput()
     if (input == null) {
-        Text("Go back and complete your basic details.")
+        Text(tr("Go back and complete your basic details.", "ارجع وأكمل بياناتك الأساسية."))
         return
     }
     val e = EnergyCalculator.estimate(input)
     val m = EnergyCalculator.macros(e.targetCalories, input.weightKg, input.goal, input.trainingDaysPerWeek)
     FitCard {
         Row(Modifier.fillMaxWidth()) {
-            StatValue("${m.calories}", "Daily calories", Modifier.weight(1f), color = Fit.colors.accent, unit = "kcal")
-            StatValue("${e.maintenanceCalories}", "Est. maintenance", Modifier.weight(1f), unit = "kcal")
+            StatValue("${m.calories}", tr("Daily calories", "السعرات اليومية"), Modifier.weight(1f), color = Fit.colors.accent, unit = tr("kcal", "سعرة"))
+            StatValue("${e.maintenanceCalories}", tr("Est. maintenance", "سعرات الثبات التقديرية"), Modifier.weight(1f), unit = tr("kcal", "سعرة"))
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
-            StatValue("${m.proteinG}", "Protein", Modifier.weight(1f), color = Fit.colors.protein, unit = "g")
-            StatValue("${m.carbsG}", "Carbs", Modifier.weight(1f), color = Fit.colors.carbs, unit = "g")
-            StatValue("${m.fatG}", "Fat", Modifier.weight(1f), color = Fit.colors.fat, unit = "g")
+            StatValue("${m.proteinG}", tr("Protein", "بروتين"), Modifier.weight(1f), color = Fit.colors.protein, unit = "g")
+            StatValue("${m.carbsG}", tr("Carbs", "كربوهيدرات"), Modifier.weight(1f), color = Fit.colors.carbs, unit = "g")
+            StatValue("${m.fatG}", tr("Fat", "دهون"), Modifier.weight(1f), color = Fit.colors.fat, unit = "g")
         }
         Spacer(Modifier.height(12.dp))
-        Text("Water ${m.waterMl} ml · Fibre ${m.fiberG} g", style = MaterialTheme.typography.bodyMedium)
+        Text(tr("Water ${m.waterMl} ml · Fibre ${m.fiberG} g", "الماء ${m.waterMl} مل · الألياف ${m.fiberG} جم"), style = MaterialTheme.typography.bodyMedium)
         Text(
-            "BMR ${e.bmr} + lifestyle ${e.lifestyleCalories} + training ${e.trainingCalories} kcal; goal ${"%+d".format(e.goalAdjustment)} kcal (${"%+.2f".format(e.weeklyRateKg)} kg/week).",
+            tr("BMR ${e.bmr} + lifestyle ${e.lifestyleCalories} + training ${e.trainingCalories} kcal; goal ${"%+d".format(e.goalAdjustment)} kcal (${"%+.2f".format(e.weeklyRateKg)} kg/week).", "الحرق الأساسي ${e.bmr} + النشاط اليومي ${e.lifestyleCalories} + التمرين ${e.trainingCalories} سعرة؛ تعديل الهدف ${"%+d".format(e.goalAdjustment)} سعرة (${"%+.2f".format(e.weeklyRateKg)} كجم/أسبوع)."),
             style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 4.dp),
         )
     }
     FitCard {
-        Text("What happens next", fontWeight = FontWeight.SemiBold)
-        Text("• A 4-day Upper/Lower program is created for you.\n• Your first session of each exercise is a baseline: pick a weight you can lift for the target reps with 2–3 reps left. From then on the app recommends your weights.\n• Weekly reminders for weigh-in, measurements and photos are switched on (change them in Settings).\n• After 2–3 weeks of weigh-ins and food logs, calories adapt to your real trend.", style = MaterialTheme.typography.bodyMedium)
+        Text(tr("What happens next", "إيش يصير بعد كذا"), fontWeight = FontWeight.SemiBold)
+        Text(tr("• A 4-day Upper/Lower program is created for you.\n• Your first session of each exercise is a baseline: pick a weight you can lift for the target reps with 2–3 reps left. From then on the app recommends your weights.\n• Weekly reminders for weigh-in, measurements and photos are switched on (change them in Settings).\n• After 2–3 weeks of weigh-ins and food logs, calories adapt to your real trend.", "• يُنشأ لك برنامج علوي/سفلي 4 أيام.\n• أول جلسة لكل تمرين هي نقطة البداية: اختر وزنًا تقدر ترفعه للتكرارات المطلوبة ويتبقى عندك 2–3 تكرارات. بعدها التطبيق يقترح أوزانك.\n• تُفعَّل تذكيرات أسبوعية للوزن والقياسات والصور (غيّرها من الإعدادات).\n• بعد 2–3 أسابيع من تسجيل الوزن والأكل، تتكيف السعرات مع اتجاهك الحقيقي."), style = MaterialTheme.typography.bodyMedium)
     }
-    InfoNote("Calories, macros and body-composition numbers are estimates. Your weekly weight trend shows what is really happening, and the plan adjusts to it — never to a single weigh-in.")
+    InfoNote(tr("Calories, macros and body-composition numbers are estimates. Your weekly weight trend shows what is really happening, and the plan adjusts to it — never to a single weigh-in.", "أرقام السعرات والمغذيات وتكوين الجسم تقديرية. اتجاه وزنك الأسبوعي يوضح ما يحدث فعلًا، والخطة تتعدل بناءً عليه — وليس على وزنة واحدة."))
 }

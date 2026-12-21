@@ -1,5 +1,6 @@
 package com.myform.ai.ui.progress
 
+import com.myform.ai.domain.i18n.tr
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -139,9 +140,9 @@ class PhotosViewModel @Inject constructor(
     val backupPhotos: StateFlow<Boolean> = settings.settings.map { it.backupIncludePhotos }.state(false)
 
     fun file(p: ProgressPhotoEntity): File = body.photoFile(p)
-    fun import(uri: Uri, pose: PhotoPose, day: Long) = launchSafe(showBusy = true) { body.addPhoto(uri, pose, day); say("${pose.label} photo saved") }
+    fun import(uri: Uri, pose: PhotoPose, day: Long) = launchSafe(showBusy = true) { body.addPhoto(uri, pose, day); say(tr("${pose.label} photo saved", "حُفظت صورة ${pose.label}")) }
     fun saveNotes(p: ProgressPhotoEntity, notes: String) = launchSafe { body.updatePhotoNotes(p.id, notes) }
-    fun delete(p: ProgressPhotoEntity) = launchSafe { body.deletePhoto(p.id); say("Photo deleted") }
+    fun delete(p: ProgressPhotoEntity) = launchSafe { body.deletePhoto(p.id); say(tr("Photo deleted", "حُذفت الصورة")) }
 }
 
 @Composable
@@ -161,8 +162,8 @@ fun PhotosScreen(nav: NavController, vm: PhotosViewModel = hiltViewModel()) {
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
         topBar = {
-            ScreenTopBar("Progress photos", onBack = { nav.popBackStack() }) {
-                TextButton(onClick = { nav.navigate(R0.compare()) }) { Text("Compare") }
+            ScreenTopBar(tr("Progress photos", "صور التقدّم"), onBack = { nav.popBackStack() }) {
+                TextButton(onClick = { nav.navigate(R0.compare()) }) { Text(tr("Compare", "مقارنة")) }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -172,9 +173,9 @@ fun PhotosScreen(nav: NavController, vm: PhotosViewModel = hiltViewModel()) {
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 FitCard {
-                    Text("Today's check-in", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Today's check-in", "تسجيل اليوم"), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "Same place, same light, same time of day (morning, before eating), relaxed posture. The camera shows guides and your last photo as a ghost to match framing.",
+                        tr("Same place, same light, same time of day (morning, before eating), relaxed posture. The camera shows guides and your last photo as a ghost to match framing.", "نفس المكان، نفس الإضاءة، نفس الوقت (صباحًا قبل الأكل)، ووقفة مسترخية. الكاميرا تعرض خطوطًا إرشادية وآخر صورة لك بشكل شفاف لتطابق الإطار."),
                         style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted,
                     )
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -187,11 +188,11 @@ fun PhotosScreen(nav: NavController, vm: PhotosViewModel = hiltViewModel()) {
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (done != null) AsyncImage(vm.file(done), pose.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                                    else Icon(Icons.Default.AddAPhoto, "Capture ${pose.label}", tint = Fit.colors.muted)
+                                    else Icon(Icons.Default.AddAPhoto, tr("Capture ${pose.label}", "التقط ${pose.label}"), tint = Fit.colors.muted)
                                 }
                                 Text(pose.label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                                 TextButton(onClick = { importPose = pose; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                                    Icon(Icons.Default.PhotoLibrary, null, Modifier.size(16.dp)); Text(" Import", style = MaterialTheme.typography.labelSmall)
+                                    Icon(Icons.Default.PhotoLibrary, null, Modifier.size(16.dp)); Text(tr(" Import", " استيراد"), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -202,18 +203,18 @@ fun PhotosScreen(nav: NavController, vm: PhotosViewModel = hiltViewModel()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Lock, null, tint = Fit.colors.muted, modifier = Modifier.size(16.dp))
                     Text(
-                        " Stored only on this phone, exactly as taken. " + if (backupPhotos) "Included in your cloud backups (you turned this on)." else "Not uploaded anywhere unless you turn on photo backup.",
+                        tr(" Stored only on this phone, exactly as taken. ", " محفوظة على هذا الجوال فقط، كما التُقطت تمامًا. ") + if (backupPhotos) tr("Included in your cloud backups (you turned this on).", "مُضمّنة في نسخك الاحتياطية السحابية (أنت فعّلت ذلك).") else tr("Not uploaded anywhere unless you turn on photo backup.", "لا تُرفع لأي مكان ما لم تفعّل نسخ الصور احتياطيًا."),
                         style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted,
                     )
                 }
             }
-            if (list.isEmpty()) item { EmptyState("No photos yet", "Take your first front, side and back photos. In a few weeks they'll show changes the mirror hides.") }
-            else item { SectionHeader("History") }
+            if (list.isEmpty()) item { EmptyState(tr("No photos yet", "لا توجد صور بعد"), tr("Take your first front, side and back photos. In a few weeks they'll show changes the mirror hides.", "التقط أول صورك من الأمام والجانب والخلف. خلال أسابيع ستُظهر تغييرات تخفيها المرآة.")) }
+            else item { SectionHeader(tr("History", "السجل")) }
             items(list, key = { it.epochDay }) { s ->
                 FitCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(fmtDay(s.epochDay, "EEE d MMM yyyy"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        s.weightKg?.let { Text("${fmtKg(it)} kg", style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted) }
+                        s.weightKg?.let { Text(tr("${fmtKg(it)} kg", "${fmtKg(it)} كجم"), style = MaterialTheme.typography.bodySmall, color = Fit.colors.muted) }
                     }
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PhotoPose.entries.forEach { pose ->
@@ -224,7 +225,7 @@ fun PhotosScreen(nav: NavController, vm: PhotosViewModel = hiltViewModel()) {
                             }
                         }
                     }
-                    TextButton(onClick = { nav.navigate(R0.compare(b = s.epochDay)) }) { Text("Compare with earlier") }
+                    TextButton(onClick = { nav.navigate(R0.compare(b = s.epochDay)) }) { Text(tr("Compare with earlier", "قارن بصور سابقة")) }
                 }
             }
         }
@@ -242,15 +243,15 @@ private fun PhotoViewer(p: ProgressPhotoEntity, file: File, onDismiss: () -> Uni
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AsyncImage(file, p.pose.label, Modifier.fillMaxWidth().aspectRatio(p.width.toFloat() / p.height.coerceAtLeast(1)), contentScale = ContentScale.Fit)
-                Text("${p.width}×${p.height} · ${(p.sizeBytes / 1024)} KB" + (p.weightKgAtCapture?.let { " · ${fmtKg(it)} kg" } ?: ""), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
-                OutlinedTextField(notes, { notes = it.take(300) }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
-                TextButton(onClick = { confirm = true }) { Icon(Icons.Default.Delete, null); Text(" Delete photo", color = MaterialTheme.colorScheme.error) }
+                Text("${p.width}×${p.height} · ${(p.sizeBytes / 1024)} KB" + (p.weightKgAtCapture?.let { tr(" · ${fmtKg(it)} kg", " · ${fmtKg(it)} كجم") } ?: ""), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted)
+                OutlinedTextField(notes, { notes = it.take(300) }, label = { Text(tr("Notes", "ملاحظات")) }, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = { confirm = true }) { Icon(Icons.Default.Delete, null); Text(tr(" Delete photo", " حذف الصورة"), color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { TextButton(onClick = { onSaveNotes(notes.trim()); onDismiss() }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = { onSaveNotes(notes.trim()); onDismiss() }) { Text(tr("Save", "حفظ")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Close", "إغلاق")) } },
     )
-    if (confirm) ConfirmDialog("Delete this photo?", "It is removed from this phone. Copies already in a cloud backup stay there until that backup is deleted.", "Delete", onDelete, { confirm = false }, destructive = true)
+    if (confirm) ConfirmDialog(tr("Delete this photo?", "حذف هذه الصورة؟"), tr("It is removed from this phone. Copies already in a cloud backup stay there until that backup is deleted.", "ستُحذف من هذا الجوال. النسخ الموجودة في نسخة احتياطية سحابية تبقى حتى تُحذف تلك النسخة."), tr("Delete", "حذف"), onDelete, { confirm = false }, destructive = true)
 }
 
 // ───────────────────────────── Capture ─────────────────────────────
@@ -318,7 +319,7 @@ fun PhotoCaptureScreen(nav: NavController, vm: PhotoCaptureViewModel = hiltViewM
                 ContextCompat.getMainExecutor(context),
                 object : ImageCapture.OnImageSavedCallback {
                     override fun onImageSaved(output: ImageCapture.OutputFileResults) { vm.saved(file) { nav.popBackStack() } }
-                    override fun onError(e: ImageCaptureException) { vm.say("Couldn't take the photo: ${e.message}") }
+                    override fun onError(e: ImageCaptureException) { vm.say(tr("Couldn't take the photo: ${e.message}", "تعذّر التقاط الصورة: ${e.message}")) }
                 },
             )
         }
@@ -326,12 +327,12 @@ fun PhotoCaptureScreen(nav: NavController, vm: PhotoCaptureViewModel = hiltViewM
 
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
-        topBar = { ScreenTopBar("${vm.pose.label} photo", onBack = { nav.popBackStack() }) },
+        topBar = { ScreenTopBar(tr("${vm.pose.label} photo", "صورة ${vm.pose.label}"), onBack = { nav.popBackStack() }) },
         containerColor = Color.Black,
     ) { pad ->
         if (!granted) {
-            EmptyState("Camera permission needed", "Allow camera access to take progress photos here, or import photos from your gallery instead.", Modifier.padding(pad)) {
-                Button(onClick = { permission.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+            EmptyState(tr("Camera permission needed", "مطلوب إذن الكاميرا"), tr("Allow camera access to take progress photos here, or import photos from your gallery instead.", "اسمح بالوصول للكاميرا لالتقاط صور التقدّم هنا، أو استورد الصور من المعرض."), Modifier.padding(pad)) {
+                Button(onClick = { permission.launch(Manifest.permission.CAMERA) }) { Text(tr("Allow camera", "السماح بالكاميرا")) }
             }
             return@Scaffold
         }
@@ -347,21 +348,21 @@ fun PhotoCaptureScreen(nav: NavController, vm: PhotoCaptureViewModel = hiltViewM
             Column(Modifier.fillMaxWidth().background(Color.Black).padding(12.dp)) {
                 Text(
                     when (vm.pose) {
-                        PhotoPose.FRONT -> "Face the camera, feet hip-width, arms relaxed slightly away from the body."
-                        PhotoPose.SIDE -> "Turn 90° (same side every time), arms relaxed, stand tall."
-                        PhotoPose.BACK -> "Back to the camera, feet hip-width, arms relaxed."
-                    } + " Head on the top line, feet on the bottom line.",
+                        PhotoPose.FRONT -> tr("Face the camera, feet hip-width, arms relaxed slightly away from the body.", "قف مواجهًا للكاميرا، القدمان بعرض الحوض، والذراعان مسترخيتان وبعيدتان قليلًا عن الجسم.")
+                        PhotoPose.SIDE -> tr("Turn 90° (same side every time), arms relaxed, stand tall.", "استدر 90° (نفس الجانب كل مرة)، والذراعان مسترخيتان، وقف مستقيمًا.")
+                        PhotoPose.BACK -> tr("Back to the camera, feet hip-width, arms relaxed.", "ظهرك للكاميرا، القدمان بعرض الحوض، والذراعان مسترخيتان.")
+                    } + tr(" Head on the top line, feet on the bottom line.", " الرأس على الخط العلوي، والقدمان على الخط السفلي."),
                     color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Icon(Icons.Default.Timer, null, tint = Color.White)
-                    listOf(0, 3, 10).forEach { t -> FilterChip(timer == t, { timer = t }, label = { Text(if (t == 0) "Off" else "${t}s") }, modifier = Modifier.padding(start = 6.dp)) }
+                    listOf(0, 3, 10).forEach { t -> FilterChip(timer == t, { timer = t }, label = { Text(if (t == 0) tr("Off", "إيقاف") else "${t}s") }, modifier = Modifier.padding(start = 6.dp)) }
                     Spacer(Modifier.weight(1f))
-                    Text("Ghost", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                    Text(tr("Ghost", "الصورة السابقة"), color = Color.White, style = MaterialTheme.typography.labelMedium)
                     Switch(showGhost, { showGhost = it }, enabled = ghost != null, modifier = Modifier.padding(start = 6.dp))
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { front = !front }) { Icon(Icons.Default.Cameraswitch, "Switch camera", tint = Color.White) }
+                    IconButton(onClick = { front = !front }) { Icon(Icons.Default.Cameraswitch, tr("Switch camera", "تبديل الكاميرا"), tint = Color.White) }
                     FilledIconButton(onClick = ::shoot, enabled = !busy && countdown == 0, modifier = Modifier.size(72.dp)) { Box(Modifier.size(56.dp).clip(CircleShape).background(Color.White)) }
                     Spacer(Modifier.size(48.dp))
                 }
@@ -402,7 +403,7 @@ class CompareViewModel @Inject constructor(
         val after = list.firstOrNull { it.epochDay == b.value } ?: list.firstOrNull() ?: return@launchSafe
         b.value = after.epochDay
         val target = body.setNearest(after.epochDay - daysBefore)
-        if (target == null || target.epochDay == after.epochDay) say("No photos from that far back yet") else a.value = target.epochDay
+        if (target == null || target.epochDay == after.epochDay) say(tr("No photos from that far back yet", "لا توجد صور قديمة بهذا القدر بعد")) else a.value = target.epochDay
     }
 }
 
@@ -418,13 +419,13 @@ fun CompareScreen(nav: NavController, vm: CompareViewModel = hiltViewModel()) {
 
     Scaffold(
         snackbarHost = { SnackbarHost(host) },
-        topBar = { ScreenTopBar("Before & after", onBack = { nav.popBackStack() }) },
+        topBar = { ScreenTopBar(tr("Before & after", "قبل وبعد"), onBack = { nav.popBackStack() }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         val list = sets ?: run { LoadingBox(Modifier.padding(pad)); return@Scaffold }
         if (list.size < 2) {
-            EmptyState("Need two check-ins", "Take photos on two different days to compare them.", Modifier.padding(pad)) {
-                Button(onClick = { nav.navigate(R0.PHOTOS) }) { Text("Go to photos") }
+            EmptyState(tr("Need two check-ins", "تحتاج تسجيلين"), tr("Take photos on two different days to compare them.", "التقط صورًا في يومين مختلفين لتقارن بينهما."), Modifier.padding(pad)) {
+                Button(onClick = { nav.navigate(R0.PHOTOS) }) { Text(tr("Go to photos", "اذهب إلى الصور")) }
             }
             return@Scaffold
         }
@@ -438,47 +439,47 @@ fun CompareScreen(nav: NavController, vm: CompareViewModel = hiltViewModel()) {
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item { FilterChip(false, { vm.preset(28) }, label = { Text("1 month") }) }
-                    item { FilterChip(false, { vm.preset(91) }, label = { Text("3 months") }) }
-                    item { FilterChip(false, { vm.preset(182) }, label = { Text("6 months") }) }
-                    item { FilterChip(false, { vm.preset(365) }, label = { Text("1 year") }) }
-                    item { FilterChip(false, { vm.a.value = list.last().epochDay; vm.b.value = list.first().epochDay }, label = { Text("First vs latest") }) }
+                    item { FilterChip(false, { vm.preset(28) }, label = { Text(tr("1 month", "شهر")) }) }
+                    item { FilterChip(false, { vm.preset(91) }, label = { Text(tr("3 months", "3 أشهر")) }) }
+                    item { FilterChip(false, { vm.preset(182) }, label = { Text(tr("6 months", "6 أشهر")) }) }
+                    item { FilterChip(false, { vm.preset(365) }, label = { Text(tr("1 year", "سنة")) }) }
+                    item { FilterChip(false, { vm.a.value = list.last().epochDay; vm.b.value = list.first().epochDay }, label = { Text(tr("First vs latest", "الأولى مقابل الأحدث")) }) }
                 }
             }
             item {
                 val pa = before.photos[pose]; val pb = after.photos[pose]
                 if (pa == null || pb == null) {
-                    InfoNote("No ${pose.label.lowercase()} photo on ${if (pa == null) fmtDay(before.epochDay) else fmtDay(after.epochDay)}. Pick another date or pose.")
+                    InfoNote(tr("No ${pose.label.lowercase()} photo on ${if (pa == null) fmtDay(before.epochDay) else fmtDay(after.epochDay)}. Pick another date or pose.", "لا توجد صورة ${pose.label} في ${if (pa == null) fmtDay(before.epochDay) else fmtDay(after.epochDay)}. اختر تاريخًا أو وضعية أخرى."))
                 } else if (slider) {
                     SliderCompare(vm.file(pa), vm.file(pb), pa.width.toFloat() / pa.height.coerceAtLeast(1))
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AsyncImage(vm.file(pa), "Before", Modifier.weight(1f).aspectRatio(pa.width.toFloat() / pa.height.coerceAtLeast(1)), contentScale = ContentScale.Fit)
-                        AsyncImage(vm.file(pb), "After", Modifier.weight(1f).aspectRatio(pb.width.toFloat() / pb.height.coerceAtLeast(1)), contentScale = ContentScale.Fit)
+                        AsyncImage(vm.file(pa), tr("Before", "قبل"), Modifier.weight(1f).aspectRatio(pa.width.toFloat() / pa.height.coerceAtLeast(1)), contentScale = ContentScale.Fit)
+                        AsyncImage(vm.file(pb), tr("After", "بعد"), Modifier.weight(1f).aspectRatio(pb.width.toFloat() / pb.height.coerceAtLeast(1)), contentScale = ContentScale.Fit)
                     }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { slider = true }, enabled = !slider) { Text("Slider") }
-                    OutlinedButton(onClick = { slider = false }, enabled = slider) { Text("Side by side") }
+                    OutlinedButton(onClick = { slider = true }, enabled = !slider) { Text(tr("Slider", "منزلق")) }
+                    OutlinedButton(onClick = { slider = false }, enabled = slider) { Text(tr("Side by side", "جنبًا إلى جنب")) }
                 }
             }
             item {
                 FitCard {
                     val days = after.epochDay - before.epochDay
-                    Text("${days / 7} weeks ${days % 7} days apart", style = MaterialTheme.typography.titleSmall)
+                    Text(tr("${days / 7} weeks ${days % 7} days apart", "الفرق ${days / 7} أسبوع و${days % 7} يوم"), style = MaterialTheme.typography.titleSmall)
                     val wa = before.weightKg; val wb = after.weightKg
                     Text(
-                        "Before: ${fmtDay(before.epochDay, "d MMM yyyy")}${wa?.let { " · ${fmtKg(it)} kg" } ?: ""}\nAfter: ${fmtDay(after.epochDay, "d MMM yyyy")}${wb?.let { " · ${fmtKg(it)} kg" } ?: ""}" +
-                            if (wa != null && wb != null) "\nChange: ${if (wb - wa >= 0) "+" else ""}${fmtKg(wb - wa)} kg" else "",
+                        tr("Before: ${fmtDay(before.epochDay, "d MMM yyyy")}${wa?.let { " · ${fmtKg(it)} kg" } ?: ""}\nAfter: ${fmtDay(after.epochDay, "d MMM yyyy")}${wb?.let { " · ${fmtKg(it)} kg" } ?: ""}", "قبل: ${fmtDay(before.epochDay, "d MMM yyyy")}${wa?.let { " · ${fmtKg(it)} كجم" } ?: ""}\nبعد: ${fmtDay(after.epochDay, "d MMM yyyy")}${wb?.let { " · ${fmtKg(it)} كجم" } ?: ""}") +
+                            if (wa != null && wb != null) tr("\nChange: ${if (wb - wa >= 0) "+" else ""}${fmtKg(wb - wa)} kg", "\nالتغيير: ${if (wb - wa >= 0) "+" else ""}${fmtKg(wb - wa)} كجم") else "",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Text("Photos are shown exactly as taken: no filters, retouching or reshaping.", style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 4.dp))
+                    Text(tr("Photos are shown exactly as taken: no filters, retouching or reshaping.", "تُعرض الصور كما التُقطت تمامًا: بدون فلاتر أو تعديل أو تغيير في الشكل."), style = MaterialTheme.typography.labelSmall, color = Fit.colors.muted, modifier = Modifier.padding(top = 4.dp))
                 }
             }
-            item { DatePickRow("Before", list, before.epochDay, after.epochDay) { vm.a.value = it } }
-            item { DatePickRow("After", list, after.epochDay, before.epochDay) { vm.b.value = it } }
+            item { DatePickRow(tr("Before", "قبل"), list, before.epochDay, after.epochDay) { vm.a.value = it } }
+            item { DatePickRow(tr("After", "بعد"), list, after.epochDay, before.epochDay) { vm.b.value = it } }
         }
     }
 }
@@ -507,13 +508,13 @@ private fun SliderCompare(before: File, after: File, aspect: Float) {
                 .pointerInput(widthPx) { detectDragGestures { change, drag -> change.consume(); fraction = (fraction + drag.x / widthPx).coerceIn(0f, 1f) } }
                 .pointerInput(widthPx) { detectTapGestures { fraction = (it.x / widthPx).coerceIn(0f, 1f) } },
         ) {
-            AsyncImage(after, "After", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            AsyncImage(after, tr("After", "بعد"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             Box(Modifier.fillMaxHeight().width(with(density) { (widthPx * fraction).toDp() }).clipToBounds()) {
-                AsyncImage(before, "Before", Modifier.width(with(density) { widthPx.toDp() }).fillMaxHeight(), contentScale = ContentScale.Fit)
+                AsyncImage(before, tr("Before", "قبل"), Modifier.width(with(density) { widthPx.toDp() }).fillMaxHeight(), contentScale = ContentScale.Fit)
             }
             Box(Modifier.offset { IntOffset((widthPx * fraction).roundToInt() - 2, 0) }.width(4.dp).fillMaxHeight().background(Fit.colors.accent))
-            Text("Before", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(Color.Black.copy(alpha = 0.5f)).padding(4.dp))
-            Text("After", color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.5f)).padding(4.dp))
+            Text(tr("Before", "قبل"), color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.TopStart).padding(8.dp).background(Color.Black.copy(alpha = 0.5f)).padding(4.dp))
+            Text(tr("After", "بعد"), color = Color.White, style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.5f)).padding(4.dp))
         }
     }
 }

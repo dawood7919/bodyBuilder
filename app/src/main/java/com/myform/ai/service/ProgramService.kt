@@ -1,5 +1,6 @@
 package com.myform.ai.service
 
+import com.myform.ai.domain.i18n.tr
 import androidx.room.withTransaction
 import com.myform.ai.data.local.ExerciseDao
 import com.myform.ai.data.local.MyFormDatabase
@@ -94,7 +95,7 @@ class ProgramService @Inject constructor(
 
     suspend fun addDay(programId: String, name: String, focus: String, weekday: Int?): String {
         val order = programDao.days(programId).maxOfOrNull { it.dayOrder }?.plus(1) ?: 0
-        val day = WorkoutDayEntity(programId = programId, name = name.ifBlank { "Day ${order + 1}" }, focus = focus, weekday = weekday, dayOrder = order)
+        val day = WorkoutDayEntity(programId = programId, name = name.ifBlank { tr("Day ${order + 1}", "اليوم ${order + 1}") }, focus = focus, weekday = weekday, dayOrder = order)
         programDao.upsertDay(day)
         return day.id
     }

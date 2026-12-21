@@ -1,17 +1,21 @@
 package com.myform.ai.domain.training
 
+import com.myform.ai.domain.i18n.tr
 import com.myform.ai.domain.model.Experience
 import com.myform.ai.domain.model.MuscleGroup
 import com.myform.ai.domain.model.SessionPerformance
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class TrendStatus(val label: String) {
-    NOT_ENOUGH_DATA("Not enough data"),
-    IMPROVING("Improving"),
-    STEADY("Steady"),
-    STALLED("Stalled"),
-    POSSIBLE_FATIGUE("Possible fatigue"),
+enum class TrendStatus(private val en: String, private val ar: String) {
+    NOT_ENOUGH_DATA("Not enough data", "بيانات غير كافية"),
+    IMPROVING("Improving", "في تحسّن"),
+    STEADY("Steady", "ثابت"),
+    STALLED("Stalled", "متوقف"),
+    POSSIBLE_FATIGUE("Possible fatigue", "إرهاق محتمل"),
+    ;
+
+    val label: String get() = tr(en, ar)
 }
 
 @Serializable
@@ -25,7 +29,7 @@ object PlateauDetector {
     fun analyze(historyOldestFirst: List<SessionPerformance>): ExerciseTrend {
         val sessions = historyOldestFirst.filter { it.workingSets.isNotEmpty() && StrengthMath.bestE1rm(it) > 0 }
         if (sessions.size < 4 || sessions.last().epochDay - sessions.first().epochDay < 21) {
-            return ExerciseTrend(TrendStatus.NOT_ENOUGH_DATA, "Needs at least 4 sessions across 3 weeks.", null)
+            return ExerciseTrend(TrendStatus.NOT_ENOUGH_DATA, tr("Needs at least 4 sessions across 3 weeks.", "يحتاج 4 جلسات على الأقل خلال 3 أسابيع."), null)
         }
         val e = sessions.map { StrengthMath.bestE1rm(it) }
         val recent = e.takeLast(3)
@@ -37,20 +41,20 @@ object PlateauDetector {
         return when {
             lastTwoDrop -> ExerciseTrend(
                 TrendStatus.POSSIBLE_FATIGUE,
-                "Your last two sessions were more than 3–5 % below your recent level. Look at sleep, food and total training " +
-                    "stress before changing the program; a lighter week often fixes this.",
+                tr("Your last two sessions were more than 3–5 % below your recent level. Look at sleep, food and total training ", "آخر جلستين كانتا أقل من مستواك الأخير بأكثر من 3–5%. راجع النوم والأكل وإجمالي ضغط ") +
+                    tr("stress before changing the program; a lighter week often fixes this.", "التمرين قبل تغيير البرنامج؛ أسبوع أخف غالبًا يحل المشكلة."),
                 change,
             )
             recent.max() <= bestBefore * 1.01 -> ExerciseTrend(
                 TrendStatus.STALLED,
-                "Your estimated 1RM has not improved for 3 sessions. Options: add a set, change the rep range, check technique " +
-                    "and rest times, or swap to a close variation for 4–6 weeks.",
+                tr("Your estimated 1RM has not improved for 3 sessions. Options: add a set, change the rep range, check technique ", "الحد الأقصى التقديري (1RM) لم يتحسّن منذ 3 جلسات. الخيارات: أضف مجموعة، غيّر نطاق التكرارات، راجع الأداء ") +
+                    tr("and rest times, or swap to a close variation for 4–6 weeks.", "وأوقات الراحة، أو بدّل لتمرين مشابه لمدة 4–6 أسابيع."),
                 change,
             )
             recent.last() > recent.first() && recent.last() > bestBefore -> ExerciseTrend(
-                TrendStatus.IMPROVING, "Estimated 1RM is rising — keep doing what you are doing.", change,
+                TrendStatus.IMPROVING, tr("Estimated 1RM is rising — keep doing what you are doing.", "الحد الأقصى التقديري في ارتفاع — استمر على ما تفعله."), change,
             )
-            else -> ExerciseTrend(TrendStatus.STEADY, "Holding steady with small fluctuations.", change)
+            else -> ExerciseTrend(TrendStatus.STEADY, tr("Holding steady with small fluctuations.", "مستقر مع تذبذبات بسيطة."), change)
         }
     }
 }
@@ -59,9 +63,9 @@ object PlateauDetector {
 data class MuscleVolume(val muscle: MuscleGroup, val hardSets: Double, val minRecommended: Int, val maxRecommended: Int) {
     val status: String
         get() = when {
-            hardSets < minRecommended -> "Below target"
-            hardSets > maxRecommended -> "Above target"
-            else -> "On target"
+            hardSets < minRecommended -> tr("Below target", "أقل من الهدف")
+            hardSets > maxRecommended -> tr("Above target", "أعلى من الهدف")
+            else -> tr("On target", "ضمن الهدف")
         }
 }
 

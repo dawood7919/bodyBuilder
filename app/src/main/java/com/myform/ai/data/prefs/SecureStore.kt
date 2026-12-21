@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * excluded from Android's own backups.
  */
 @Singleton
-class SecureStore @Inject constructor(@ApplicationContext context: Context) {
+open class SecureStore @Inject constructor(@ApplicationContext context: Context) {
     private val prefs = context.getSharedPreferences("secure_store", Context.MODE_PRIVATE)
 
     private fun key(): SecretKey {
@@ -37,7 +37,7 @@ class SecureStore @Inject constructor(@ApplicationContext context: Context) {
     }
 
     @Synchronized
-    fun put(name: String, value: String?) {
+    open fun put(name: String, value: String?) {
         if (value == null) {
             prefs.edit().remove(name).apply()
             return
@@ -50,7 +50,7 @@ class SecureStore @Inject constructor(@ApplicationContext context: Context) {
     }
 
     @Synchronized
-    fun get(name: String): String? {
+    open fun get(name: String): String? {
         val stored = prefs.getString(name, null) ?: return null
         return runCatching {
             val blob = Base64.decode(stored, Base64.NO_WRAP)
@@ -60,7 +60,7 @@ class SecureStore @Inject constructor(@ApplicationContext context: Context) {
         }.getOrNull()
     }
 
-    fun has(name: String) = prefs.contains(name)
+    open fun has(name: String) = prefs.contains(name)
 
     companion object {
         private const val ALIAS = "myform_secure_v1"

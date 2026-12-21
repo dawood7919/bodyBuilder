@@ -19,11 +19,16 @@ import javax.inject.Singleton
 
 val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-enum class ThemeMode { DARK, LIGHT, SYSTEM }
+enum class ThemeMode(private val en: String, private val ar: String) {
+    DARK("Dark", "داكن"), LIGHT("Light", "فاتح"), SYSTEM("System", "حسب النظام");
+    val label: String get() = com.myform.ai.domain.i18n.tr(en, ar)
+}
 
 data class AppSettings(
     val activeProfileId: String? = null,
     val catalogVersion: Int = 0,
+    /** Language the built-in catalogue (exercise and food names) was last written in. */
+    val catalogLanguage: String = "",
     val themeMode: ThemeMode = ThemeMode.DARK,
     /** Base URL of the MyForm AI backend; empty = AI not configured (offline coach only). */
     val aiBackendUrl: String = "",
@@ -51,6 +56,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     private object K {
         val profile = stringPreferencesKey("active_profile_id")
         val catalog = intPreferencesKey("catalog_version")
+        val catalogLang = stringPreferencesKey("catalog_language")
         val theme = stringPreferencesKey("theme_mode")
         val aiUrl = stringPreferencesKey("ai_backend_url")
         val aiData = booleanPreferencesKey("ai_share_data")
@@ -72,6 +78,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         AppSettings(
             activeProfileId = p[K.profile],
             catalogVersion = p[K.catalog] ?: 0,
+            catalogLanguage = p[K.catalogLang] ?: "",
             themeMode = p[K.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK,
             aiBackendUrl = p[K.aiUrl] ?: BuildConfig.DEFAULT_AI_BACKEND_URL,
             aiShareData = p[K.aiData] ?: false,
@@ -95,7 +102,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val activeProfileId: Flow<String?> = settings.map { it.activeProfileId }
 
     suspend fun setActiveProfile(id: String?) = store.edit { if (id == null) it.remove(K.profile) else it[K.profile] = id }
-    suspend fun setCatalogVersion(v: Int) = store.edit { it[K.catalog] = v }
+    suspend fun setCatalogVersion(v: Int, language: String) = store.edit { it[K.catalog] = v; it[K.catalogLang] = language }
     suspend fun setTheme(mode: ThemeMode) = store.edit { it[K.theme] = mode.name }
     suspend fun setAiBackendUrl(url: String) = store.edit { it[K.aiUrl] = url.trim() }
     suspend fun setAiShareData(v: Boolean) = store.edit { it[K.aiData] = v }

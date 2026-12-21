@@ -1,5 +1,6 @@
 package com.myform.ai.notifications
 
+import com.myform.ai.domain.i18n.tr
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -96,17 +97,17 @@ data class ReminderFacts(
 data class ReminderMessage(val title: String, val text: String)
 
 fun reminderMessage(type: ReminderType, f: ReminderFacts): ReminderMessage? = when (type) {
-    ReminderType.WORKOUT -> if (f.workoutScheduledToday && !f.workoutDoneToday) ReminderMessage("Workout today", "Your session is ready — open MyForm to see today's weights.") else null
-    ReminderType.MEAL_LOGGING -> if (f.mealsLoggedToday < 3) ReminderMessage("Log your meals", "A quick log keeps your calorie trend accurate.") else null
+    ReminderType.WORKOUT -> if (f.workoutScheduledToday && !f.workoutDoneToday) ReminderMessage(tr("Workout today", "تمرين اليوم"), tr("Your session is ready — open MyForm to see today's weights.", "جلستك جاهزة — افتح MyForm لترى أوزان اليوم.")) else null
+    ReminderType.MEAL_LOGGING -> if (f.mealsLoggedToday < 3) ReminderMessage(tr("Log your meals", "سجّل وجباتك"), tr("A quick log keeps your calorie trend accurate.", "تسجيل سريع يحافظ على دقة اتجاه سعراتك.")) else null
     ReminderType.PROTEIN -> f.proteinTarget?.let { t ->
         val left = t - f.proteinToday
-        if (left > t * 0.3) ReminderMessage("Protein check", "About ${left.toInt()} g of protein to go today.") else null
+        if (left > t * 0.3) ReminderMessage(tr("Protein check", "تذكير البروتين"), tr("About ${left.toInt()} g of protein to go today.", "باقي حوالي ${left.toInt()} جم بروتين اليوم.")) else null
     }
-    ReminderType.WATER -> f.waterTarget?.let { t -> if (f.waterToday < t * 0.5) ReminderMessage("Drink water", "${f.waterToday} of $t ml so far.") else null }
-    ReminderType.WEIGH_IN -> if (!f.weighedInToday) ReminderMessage("Morning weigh-in", "Weigh in after the bathroom, before eating — same conditions each week.") else null
-    ReminderType.MEASUREMENTS -> if (!f.measuredThisWeek) ReminderMessage("Weekly measurements", "Waist, chest, arms and thighs take two minutes.") else null
-    ReminderType.PROGRESS_PHOTOS -> if (!f.photosThisWeek) ReminderMessage("Progress photos", "Front, side and back — same spot and lighting as last time.") else null
-    ReminderType.RECOVERY -> if (!f.recoveryLoggedToday) ReminderMessage("Recovery check-in", "How did you sleep, and how do you feel?") else null
+    ReminderType.WATER -> f.waterTarget?.let { t -> if (f.waterToday < t * 0.5) ReminderMessage(tr("Drink water", "اشرب ماء"), tr("${f.waterToday} of $t ml so far.", "${f.waterToday} من $t مل حتى الآن.")) else null }
+    ReminderType.WEIGH_IN -> if (!f.weighedInToday) ReminderMessage(tr("Morning weigh-in", "وزن الصباح"), tr("Weigh in after the bathroom, before eating — same conditions each week.", "زِن نفسك بعد الحمّام وقبل الأكل — بنفس الظروف كل أسبوع.")) else null
+    ReminderType.MEASUREMENTS -> if (!f.measuredThisWeek) ReminderMessage(tr("Weekly measurements", "القياسات الأسبوعية"), tr("Waist, chest, arms and thighs take two minutes.", "الخصر والصدر والذراعان والفخذان تأخذ دقيقتين.")) else null
+    ReminderType.PROGRESS_PHOTOS -> if (!f.photosThisWeek) ReminderMessage(tr("Progress photos", "صور التقدّم"), tr("Front, side and back — same spot and lighting as last time.", "أمام وجانب وخلف — نفس المكان والإضاءة كالمرة السابقة.")) else null
+    ReminderType.RECOVERY -> if (!f.recoveryLoggedToday) ReminderMessage(tr("Recovery check-in", "تسجيل التعافي"), tr("How did you sleep, and how do you feel?", "كيف كان نومك، وكيف تشعر؟")) else null
 }
 
 @Singleton

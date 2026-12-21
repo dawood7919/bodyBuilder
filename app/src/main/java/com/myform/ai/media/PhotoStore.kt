@@ -1,5 +1,6 @@
 package com.myform.ai.media
 
+import com.myform.ai.domain.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -29,7 +30,7 @@ class PhotoStore @Inject constructor(@ApplicationContext private val context: Co
     fun file(fileName: String) = File(dir, fileName)
 
     suspend fun importUri(uri: Uri): StoredPhoto = withContext(Dispatchers.IO) {
-        val input = context.contentResolver.openInputStream(uri) ?: error("Could not open the selected image")
+        val input = context.contentResolver.openInputStream(uri) ?: error(tr("Could not open the selected image", "تعذّر فتح الصورة المختارة"))
         input.use { store(it) }
     }
 
@@ -69,7 +70,7 @@ class PhotoStore @Inject constructor(@ApplicationContext private val context: Co
         while (maxOf(opts.outWidth, opts.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val bmp = context.contentResolver.openInputStream(uri)!!.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: error("Unsupported image")
+        } ?: error(tr("Unsupported image", "صورة غير مدعومة"))
         ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it); bmp.recycle() }.toByteArray()
     }
 
@@ -87,7 +88,7 @@ class PhotoStore @Inject constructor(@ApplicationContext private val context: Co
         val sha = md.digest().joinToString("") { "%02x".format(it) }
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(tmp.path, opts)
-        if (opts.outWidth <= 0) { tmp.delete(); error("The selected file is not a supported image") }
+        if (opts.outWidth <= 0) { tmp.delete(); error(tr("The selected file is not a supported image", "الملف المختار ليس صورة مدعومة")) }
         val ext = when (opts.outMimeType) { "image/png" -> "png"; "image/webp" -> "webp"; "image/heic", "image/heif" -> "heic"; else -> "jpg" }
         val name = "$sha.$ext"
         val target = File(dir, name)

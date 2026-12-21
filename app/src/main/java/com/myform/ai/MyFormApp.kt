@@ -1,6 +1,8 @@
 package com.myform.ai
 
 import android.app.Application
+import android.content.Context
+import com.myform.ai.data.prefs.LocaleStore
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.myform.ai.backup.BackupService
@@ -28,6 +30,10 @@ class MyFormApp : Application(), Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(LocaleStore.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

@@ -26,8 +26,8 @@ android {
         applicationId = "com.myform.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = config("MYFORM_VERSION_CODE", "1").toIntOrNull() ?: 1
-        versionName = "1.0.0"
+        versionCode = config("MYFORM_VERSION_CODE", "2").toIntOrNull() ?: 2
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
@@ -141,6 +141,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.youtube.player)
     implementation(libs.androidx.camera.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
